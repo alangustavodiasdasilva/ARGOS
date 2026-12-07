@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS produtos (
 );
 CREATE TABLE IF NOT EXISTS progresso (
     id INTEGER PRIMARY KEY CHECK (id = 1), tic INTEGER, etapa INTEGER, detalhe TEXT,
-    iniciado_em TEXT, atualizado_em TEXT, pid INTEGER
+    iniciado_em TEXT, atualizado_em TEXT, pid INTEGER, pid_criado INTEGER
 );
 CREATE TABLE IF NOT EXISTS eventos (
     id INTEGER PRIMARY KEY, quando TEXT NOT NULL, tipo TEXT NOT NULL, mensagem TEXT NOT NULL
@@ -72,10 +72,44 @@ CREATE TABLE IF NOT EXISTS eventos (
 """
 
 
-def processo_vivo(pid: int | None) -> bool:
-    """O processo com este PID ainda existe? Usado para distinguir uma varredura realmente em
-    andamento de um registro deixado por um processo que morreu (queda, reinício)."""
+def criacao_processo(pid: int | None) -> int | None:
+    """Instante de criação do processo (inteiro opaco), ou None se ele não existe.
+
+    PID + instante de criação identificam um processo sem ambiguidade. Só o PID não basta: o
+    sistema operacional reaproveita números. Caso real (2026-12-07): o PID de um reprocessamento
+    morto foi dado, dois minutos depois, a um serviço do Windows, e o painel concluiu que havia
+    uma varredura em andamento.
+    """
     if not pid:
+        return None
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            criado, saida, nucleo, usuario = (wintypes.FILETIME() for _ in range(4))
+            if not ctypes.windll.kernel32.GetProcessTimes(h, ctypes.byref(criado), ctypes.byref(saida),
+                                                          ctypes.byref(nucleo), ctypes.byref(usuario)):
+                return None
+            return (criado.dwHighDateTime << 32) | criado.dwLowDateTime
+        finally:
+            ctypes.windll.kernel32.CloseHandle(h)
+    try:
+        return int(os.stat(f"/proc/{int(pid)}").st_ctime_ns)
+    except OSError:
+        return None
+
+
+def processo_vivo(pid: int | None, criado: int | None = None) -> bool:
+    """O processo com este PID ainda existe e, se `criado` for dado, é o MESMO processo?
+    Distingue uma varredura realmente em andamento de um registro deixado por um processo que
+    morreu (queda, reinício), mesmo que o número tenha sido reaproveitado."""
+    if not pid:
+        return False
+    if criado is not None and criacao_processo(pid) != criado:
         return False
     if os.name == "nt":
         import ctypes
@@ -110,8 +144,8 @@ class Banco:
         self.con.execute("PRAGMA journal_mode=WAL")   # leitura (painel) concorrente com escrita (varredura)
         self.con.execute("PRAGMA foreign_keys=ON")
         self.con.executescript(ESQUEMA)
-        # migração: 'progresso' é transitória; recriada se for da versão sem a coluna pid
-        if "pid" not in {r["name"] for r in self.con.execute("PRAGMA table_info(progresso)")}:
+        # migração: 'progresso' é transitória; recriada se for de uma versão sem pid/pid_criado
+        if "pid_criado" not in {r["name"] for r in self.con.execute("PRAGMA table_info(progresso)")}:
             self.con.executescript("DROP TABLE progresso;" + ESQUEMA)
         # migração: coluna acrescentada na Fase 2 (confirmação por 2ª fonte)
         colunas = {r["name"] for r in self.con.execute("PRAGMA table_info(analises)")}
@@ -129,9 +163,10 @@ class Banco:
             ant = c.execute("SELECT tic, iniciado_em FROM progresso WHERE id=1").fetchone()
             # tic 0 = "escolhendo o próximo campo": cada escolha reinicia o cronômetro
             inicio = ant["iniciado_em"] if ant and ant["tic"] == tic and tic > 0 else agora()
-            # pid: permite saber se quem gravou este registro ainda está vivo (ver processo_vivo)
-            c.execute("INSERT OR REPLACE INTO progresso (id, tic, etapa, detalhe, iniciado_em, atualizado_em, pid) "
-                      "VALUES (1,?,?,?,?,?,?)", (tic, etapa, detalhe, inicio, agora(), os.getpid()))
+            # pid + instante de criação: permitem saber se quem gravou este registro ainda está vivo
+            c.execute("INSERT OR REPLACE INTO progresso (id, tic, etapa, detalhe, iniciado_em, atualizado_em, pid, "
+                      "pid_criado) VALUES (1,?,?,?,?,?,?,?)",
+                      (tic, etapa, detalhe, inicio, agora(), os.getpid(), criacao_processo(os.getpid())))
 
     def fechar(self) -> None:
         self.con.close()

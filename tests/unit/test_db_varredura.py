@@ -68,7 +68,15 @@ def test_registro_de_progresso_de_processo_morto_nao_bloqueia(tmp_path):
     assert processo_vivo(None) is False
     b = Banco(tmp_path / "v.db")
     b.progresso(123, 2, "teste")
-    assert b.con.execute("SELECT pid FROM progresso").fetchone()["pid"] == os.getpid()
+    r = b.con.execute("SELECT pid, pid_criado FROM progresso").fetchone()
+    assert r["pid"] == os.getpid()
+    # PID reaproveitado (caso real: o número de um processo morto foi dado a um serviço do
+    # Windows): mesmo PID vivo, mas outro instante de criação, não é o mesmo processo.
+    from argos.db import criacao_processo
+
+    assert r["pid_criado"] == criacao_processo(os.getpid()) and r["pid_criado"] is not None
+    assert processo_vivo(os.getpid(), r["pid_criado"]) is True
+    assert processo_vivo(os.getpid(), r["pid_criado"] + 12345) is False
 
 
 def test_produtos_por_campo_e_sem_dados_sem_custo(tmp_path):

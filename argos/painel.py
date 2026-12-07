@@ -88,16 +88,21 @@ def resumo(con: sqlite3.Connection) -> dict:
     if con.execute("SELECT 1 FROM sqlite_master WHERE name='progresso'").fetchone():
         colunas = {r["name"] for r in con.execute("PRAGMA table_info(progresso)")}
         sel_pid = "p.pid" if "pid" in colunas else "NULL AS pid"
-        p = con.execute(f"SELECT p.tic, p.etapa, p.detalhe, p.iniciado_em, p.atualizado_em, {sel_pid}, a.tmag, a.ra, a.dec "
-                        "FROM progresso p LEFT JOIN alvos a ON a.tic=p.tic WHERE p.id=1").fetchone()
+        sel_cri = "p.pid_criado" if "pid_criado" in colunas else "NULL AS pid_criado"
+        p = con.execute(f"SELECT p.tic, p.etapa, p.detalhe, p.iniciado_em, p.atualizado_em, {sel_pid}, {sel_cri}, "
+                        "a.tmag, a.ra, a.dec FROM progresso p LEFT JOIN alvos a ON a.tic=p.tic WHERE p.id=1").fetchone()
         prog = dict(p) if p else None
         # Registro deixado por um processo que morreu (queda, sessão encerrada) não é progresso:
         # mostrá-lo fazia o painel dizer "varrendo" e travar o botão com nada em execução.
+        # Sem o instante de criação (registro de versão antiga) não há como identificar o
+        # processo com segurança — o PID pode ter sido reaproveitado —, então é tratado como morto.
         if prog is not None:
             from argos.db import processo_vivo
 
-            if prog.get("pid") and not processo_vivo(prog["pid"]):
+            if prog.get("pid_criado") is None or not processo_vivo(prog["pid"], prog["pid_criado"]):
                 prog = None
+            else:
+                prog.pop("pid_criado", None)
     recentes = [dict(r) for r in con.execute(
         "SELECT an.id, an.tic, an.status, an.periodo_d, an.snr, an.executado_em, a.ra, a.dec, a.tmag "
         "FROM analises an JOIN alvos a ON a.tic=an.tic ORDER BY an.id DESC LIMIT 12")]
@@ -221,12 +226,15 @@ class ControleVarredura:
         con = _conectar(caminho)
         try:
             colunas = {r["name"] for r in con.execute("PRAGMA table_info(progresso)")}
-            if "pid" not in colunas:
+            if "pid_criado" not in colunas:
                 return False          # registro de versão antiga: não há como saber; não bloqueia
-            r = con.execute("SELECT pid FROM progresso WHERE id=1").fetchone()
+            r = con.execute("SELECT pid, pid_criado FROM progresso WHERE id=1").fetchone()
         finally:
             con.close()
-        return bool(r) and r["pid"] != os.getpid() and processo_vivo(r["pid"])
+        # PID sozinho não identifica o processo (o sistema reaproveita números): exige também o
+        # mesmo instante de criação.
+        return (bool(r) and r["pid"] != os.getpid() and r["pid_criado"] is not None
+                and processo_vivo(r["pid"], r["pid_criado"]))
 
     def iniciar(self) -> dict:
         import threading
@@ -235,7 +243,8 @@ class ControleVarredura:
             if self.rodando:
                 return {"ok": True, **self.estado()}
             if self._externa_ativa():
-                return {"ok": False, "erro": "já existe uma varredura em andamento em outro terminal", **self.estado()}
+                # a mensagem vem DEPOIS do estado: antes, o 'erro: None' do estado a apagava
+                return {**self.estado(), "ok": False, "erro": "já existe uma varredura em andamento em outro terminal"}
             self._parar.clear()
             self.erro = None
             self._thread = threading.Thread(target=self._executar, name="argos-varredura", daemon=True)
