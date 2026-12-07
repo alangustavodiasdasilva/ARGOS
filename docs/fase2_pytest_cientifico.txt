@@ -1,0 +1,20 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\argos_venv\Scripts\python.exe
+rootdir: C:\Users\alang\OneDrive\Desktop\ARGOS
+configfile: pyproject.toml
+collecting ... collected 12 items
+
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 159717514] PASSED [  8%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 199574208] PASSED [ 16%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 100100827] PASSED [ 25%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 357132618] PASSED [ 33%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 441420236] PASSED [ 41%]
+tests/scientific/test_referencias.py::test_rr_lyr_harmonicos_e_alerta_de_diluicao PASSED [ 50%]
+tests/scientific/test_referencias.py::test_cm_dra_ambiguidade_resolvida_para_periodo_orbital PASSED [ 58%]
+tests/scientific/test_referencias.py::test_wasp18_transito_sem_falso_alarme_par_impar PASSED [ 66%]
+tests/scientific/test_referencias.py::test_ae_uma_dois_modos_independentes PASSED [ 75%]
+tests/scientific/test_referencias.py::test_au_mic_rotacao_dispersao_entre_setores_maior_que_sigma_formal PASSED [ 83%]
+tests/scientific/test_referencias.py::test_controle_sem_deteccao PASSED  [ 91%]
+tests/scientific/test_referencias.py::test_reprodutibilidade_hash_identico PASSED [100%]
+
+======================= 12 passed in 801.94s (0:13:21) ========================

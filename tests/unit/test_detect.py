@@ -61,6 +61,19 @@ def test_harmonicos_de_sinal_nao_senoidal(rng):
     assert {"2f1", "3f1", "4f1"} <= harm
 
 
+def test_nao_extrai_frequencias_nao_resolvidas(rng):
+    """Regressão (TIC 198285961): sinal quase periódico de período longo, cuja amplitude muda ao
+    longo do setor, não pode virar um par de senoides degeneradas com amplitudes absurdas."""
+    t = tempos_tess(cadencia_min=10)
+    a = 0.002 * (1 + 0.5 * (t - t.mean()) / np.ptp(t))          # amplitude crescente (manchas evoluindo)
+    y = 1 + a * np.sin(2 * np.pi * t / 4.4) + rng.normal(0, 0.0003, t.size)
+    r = analisar_lomb_scargle(t, y, None, CFG)
+    fs = sorted(f.frequencia for f in r.frequencias)
+    assert all(b - a_ > 0.2 / r.baseline_d for a_, b in zip(fs, fs[1:])), fs
+    assert r.dominante.amplitude < 0.004, r.dominante.amplitude   # da ordem da amplitude real, não dezenas de vezes maior
+    assert abs(r.dominante.periodo - 4.4) < 0.15
+
+
 def test_ruido_branco_taxa_de_falso_positivo(rng):
     """Critério C7: ≤ 1% de falsos positivos em ruído branco puro."""
     t = tempos_tess(cadencia_min=10)

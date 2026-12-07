@@ -323,7 +323,9 @@ def analisar_lomb_scargle(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None,
     resid = y - np.mean(y)
     fs, As, phs = [], [], []
     extraidas: list[Frequencia] = []
-    largura = 1.0 / baseline
+    # No ajuste simultâneo cada frequência pode se mover ±0,4/T em torno do pico da grade:
+    # com picos escolhidos a mais de 1/T uns dos outros, duas nunca colapsam uma sobre a outra.
+    largura = 0.4 / baseline
     params = None
     # janela do ruído local em número de pontos da grade (ímpar)
     n_janela = max(int(cfg.janela_ruido_cd / (grade[1] - grade[0])) | 1, 5)
@@ -335,11 +337,22 @@ def analisar_lomb_scargle(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None,
         # Candidatos: (1) maior S/N local, refinado para o máximo de amplitude do
         # mesmo lobo; (2) maior amplitude absoluta — rede de segurança para picos na
         # borda da grade, onde a mediana móvel é contaminada pelo próprio pico.
-        j_snr = int(np.argmax(amp_res / espectro_ruido(amp_res, n_janela)))
+        # Frequências mais próximas que 1/T de uma já extraída não são resolvidas pelos dados.
+        # Aceitá-las gera pares degenerados: duas senoides quase iguais, de amplitudes enormes,
+        # que se cancelam (observado em TIC 198285961: 8,4% "medidos" para uma variação real de
+        # 0,4%). Esses pontos da grade ficam fora da escolha.
+        livre = np.ones(len(grade), bool)
+        for f_ext in fs:
+            livre &= np.abs(grade - f_ext) > 1.0 / baseline
+        if not livre.any():
+            break
+        razao = np.where(livre, amp_res / espectro_ruido(amp_res, n_janela), -np.inf)
+        amp_livre = np.where(livre, amp_res, -np.inf)
+        j_snr = int(np.argmax(razao))
         lo, hi = max(j_snr - meio_lobo, 0), min(j_snr + meio_lobo + 1, len(grade))
-        j_snr = lo + int(np.argmax(amp_res[lo:hi]))
+        j_snr = lo + int(np.argmax(amp_livre[lo:hi]))
         candidatos = [j_snr]
-        j_amp = int(np.argmax(amp_res))
+        j_amp = int(np.argmax(amp_livre))
         if abs(j_amp - j_snr) > meio_lobo:
             candidatos.append(j_amp)
         aceito = False
@@ -520,7 +533,17 @@ def fap_surrogates(t: np.ndarray, y: np.ndarray, dy: np.ndarray | None, freqs: l
     df = 1.0 / (res.size * cad)
     n_jan = max(int(janela_cd / df) | 1, 5)
     # mediana → média de uma distribuição exponencial (potência de ruído): ÷ ln 2
-    suave = median_filter(potencia, size=n_jan, mode="reflect") / np.log(2.0)
+    # Janela ADAPTATIVA: proporcional à frequência (±30%), com teto em janela_cd. Uma janela
+    # fixa de 1 c/d faria a mediana, nas frequências baixas, ser dominada pelo ruído mais fraco
+    # das frequências altas — subestimando o ruído vermelho exatamente onde estão os sinais de
+    # período de dias, e tornando o teste permissivo para eles.
+    n_bins = potencia.size
+    suave = np.empty(n_bins)
+    meio_max = max(n_jan // 2, 3)
+    for i in range(n_bins):
+        meio = int(min(max(3, 0.3 * i), meio_max))
+        suave[i] = np.median(potencia[max(i - meio, 1):min(i + meio + 1, n_bins)]) if n_bins > 1 else potencia[i]
+    suave /= np.log(2.0)
     desvio = np.sqrt(suave / 2.0)
     maximos = np.empty(n_surrogates)
     for i in range(n_surrogates):

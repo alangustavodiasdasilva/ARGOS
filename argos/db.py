@@ -15,6 +15,7 @@ sincronização de arquivos não combinam).
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -57,14 +58,43 @@ CREATE TABLE IF NOT EXISTS consultas_catalogo (
     sucesso INTEGER NOT NULL, erro TEXT, n_registros INTEGER, sep_minima_arcsec REAL, registros_json TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_consultas_analise ON consultas_catalogo(analise_id);
+CREATE TABLE IF NOT EXISTS produtos (
+    tic INTEGER NOT NULL, setor INTEGER NOT NULL, autor TEXT NOT NULL, exptime_s REAL NOT NULL, data_url TEXT NOT NULL,
+    PRIMARY KEY (tic, setor, autor, exptime_s)
+);
 CREATE TABLE IF NOT EXISTS progresso (
     id INTEGER PRIMARY KEY CHECK (id = 1), tic INTEGER, etapa INTEGER, detalhe TEXT,
-    iniciado_em TEXT, atualizado_em TEXT
+    iniciado_em TEXT, atualizado_em TEXT, pid INTEGER
 );
 CREATE TABLE IF NOT EXISTS eventos (
     id INTEGER PRIMARY KEY, quando TEXT NOT NULL, tipo TEXT NOT NULL, mensagem TEXT NOT NULL
 );
 """
+
+
+def processo_vivo(pid: int | None) -> bool:
+    """O processo com este PID ainda existe? Usado para distinguir uma varredura realmente em
+    andamento de um registro deixado por um processo que morreu (queda, reinício)."""
+    if not pid:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        CONSULTA_LIMITADA, AINDA_ATIVO = 0x1000, 259
+        h = ctypes.windll.kernel32.OpenProcess(CONSULTA_LIMITADA, False, int(pid))
+        if not h:
+            return False
+        try:
+            codigo = ctypes.c_ulong()
+            ok = ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(codigo))
+            return bool(ok) and codigo.value == AINDA_ATIVO
+        finally:
+            ctypes.windll.kernel32.CloseHandle(h)
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except OSError:
+        return False
 
 
 def agora() -> str:
@@ -80,6 +110,9 @@ class Banco:
         self.con.execute("PRAGMA journal_mode=WAL")   # leitura (painel) concorrente com escrita (varredura)
         self.con.execute("PRAGMA foreign_keys=ON")
         self.con.executescript(ESQUEMA)
+        # migração: 'progresso' é transitória; recriada se for da versão sem a coluna pid
+        if "pid" not in {r["name"] for r in self.con.execute("PRAGMA table_info(progresso)")}:
+            self.con.executescript("DROP TABLE progresso;" + ESQUEMA)
         # migração: coluna acrescentada na Fase 2 (confirmação por 2ª fonte)
         colunas = {r["name"] for r in self.con.execute("PRAGMA table_info(analises)")}
         if "confirmacao" not in colunas:
@@ -94,9 +127,11 @@ class Banco:
                 c.execute("DELETE FROM progresso")
                 return
             ant = c.execute("SELECT tic, iniciado_em FROM progresso WHERE id=1").fetchone()
-            inicio = ant["iniciado_em"] if ant and ant["tic"] == tic else agora()
-            c.execute("INSERT OR REPLACE INTO progresso (id, tic, etapa, detalhe, iniciado_em, atualizado_em) "
-                      "VALUES (1,?,?,?,?,?)", (tic, etapa, detalhe, inicio, agora()))
+            # tic 0 = "escolhendo o próximo campo": cada escolha reinicia o cronômetro
+            inicio = ant["iniciado_em"] if ant and ant["tic"] == tic and tic > 0 else agora()
+            # pid: permite saber se quem gravou este registro ainda está vivo (ver processo_vivo)
+            c.execute("INSERT OR REPLACE INTO progresso (id, tic, etapa, detalhe, iniciado_em, atualizado_em, pid) "
+                      "VALUES (1,?,?,?,?,?,?)", (tic, etapa, detalhe, inicio, agora(), os.getpid()))
 
     def fechar(self) -> None:
         self.con.close()
@@ -142,6 +177,23 @@ class Banco:
             if regiao_id is not None:
                 c.execute("UPDATE regioes SET n_alvos=? WHERE id=?", (len(alvos), regiao_id))
         return novos
+
+    # ---- produtos TESS conhecidos (uma consulta ao MAST por campo) ------------
+    def gravar_produtos(self, produtos: dict[int, list[dict]]) -> None:
+        with self.transacao() as c:
+            c.executemany(
+                "INSERT OR REPLACE INTO produtos (tic, setor, autor, exptime_s, data_url) VALUES (?,?,?,?,?)",
+                [(tic, p["setor"], p["autor"], p["exptime_s"], p["data_url"]) for tic, lista in produtos.items() for p in lista])
+
+    def produtos(self, tic: int) -> list[dict]:
+        return [dict(r) for r in self.con.execute(
+            "SELECT setor, autor, exptime_s, data_url FROM produtos WHERE tic=? ORDER BY setor", (tic,))]
+
+    def marcar_sem_dados(self, tics: list[int], motivo: str) -> None:
+        """Estrelas que o MAST informou não terem curva de luz: saem da fila sem custo de rede."""
+        with self.transacao() as c:
+            c.executemany("UPDATE fila SET estado='sem_dados', erro=?, atualizado_em=? WHERE tic=? AND estado='pendente'",
+                          [(motivo, agora(), t) for t in tics])
 
     def alvo(self, tic: int) -> sqlite3.Row | None:
         return self.con.execute("SELECT * FROM alvos WHERE tic=?", (tic,)).fetchone()

@@ -169,9 +169,16 @@ class ConfigVarredura:
     # Limite de setores por alvo (os mais antigos primeiro): limita tempo e disco.
     max_setores: int = 2
     max_tentativas: int = 2
+    # Simulações de ruído exigidas antes do rótulo de candidata: com 300 e nenhuma excedendo
+    # o pico observado, a probabilidade de falso alarme fica abaixo de ~0,3%.
+    n_surrogates_candidata: int = 300
     # Modo autônomo: raio de cada campo sorteado e pausa entre alvos.
-    raio_campo_graus: float = 0.15
-    pausa_entre_alvos_s: float = 2.0
+    # 0,4°: dilui o custo fixo por campo (consultas ao TIC e ao MAST, ~1 min) em dezenas de
+    # estrelas com dados, em vez de poucas (medição de 2026-12-07: 0,15° rendia ~10 por campo).
+    raio_campo_graus: float = 0.4
+    # A pausa de 2 s existia para espaçar uma busca ao MAST por estrela; com a consulta única
+    # por campo, o que resta por estrela é um download de arquivo.
+    pausa_entre_alvos_s: float = 0.5
     semente_campos: int = 20261207
 
 

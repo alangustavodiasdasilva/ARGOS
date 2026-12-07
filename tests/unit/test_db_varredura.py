@@ -52,6 +52,44 @@ def test_selecionar_produtos_prefere_spoc_120s_e_ignora_vizinhas():
     assert idx == [5, 1]            # setor 1 (TESS-SPOC), setor 3 (SPOC 120 s); vizinha TIC 99 e QLP fora
 
 
+def test_registro_de_progresso_de_processo_morto_nao_bloqueia(tmp_path):
+    """Regressão de 2026-12-07: um processo morto num reinício deixou o progresso gravado e o
+    painel recusou-se a iniciar a varredura. O critério agora é o processo estar vivo."""
+    import os
+    import subprocess
+    import sys
+
+    from argos.db import processo_vivo
+
+    assert processo_vivo(os.getpid()) is True
+    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p.wait()
+    assert processo_vivo(p.pid) is False
+    assert processo_vivo(None) is False
+    b = Banco(tmp_path / "v.db")
+    b.progresso(123, 2, "teste")
+    assert b.con.execute("SELECT pid FROM progresso").fetchone()["pid"] == os.getpid()
+
+
+def test_produtos_por_campo_e_sem_dados_sem_custo(tmp_path):
+    """Consulta única por campo: estrelas sem produto saem da fila; as demais guardam o endereço do arquivo."""
+    from argos.download import _escolher
+
+    b = Banco(tmp_path / "p.db")
+    rid, _ = b.registrar_regiao(1.0, 2.0, 0.4, "autonomo")
+    b.adicionar_alvos([_alvo(1, 9.0), _alvo(2, 10.0), _alvo(3, 11.0)], rid)
+    b.gravar_produtos({2: [{"setor": 5, "autor": "TESS-SPOC", "exptime_s": 1800.0, "data_url": "mast:a_lc.fits"},
+                           {"setor": 5, "autor": "SPOC", "exptime_s": 20.0, "data_url": "mast:b_fast-lc.fits"},
+                           {"setor": 5, "autor": "SPOC", "exptime_s": 120.0, "data_url": "mast:c_lc.fits"},
+                           {"setor": 9, "autor": "TESS-SPOC", "exptime_s": 600.0, "data_url": "mast:d_lc.fits"},
+                           {"setor": 31, "autor": "TESS-SPOC", "exptime_s": 600.0, "data_url": "mast:e_lc.fits"}]})
+    b.marcar_sem_dados([1, 3], "sem curva")
+    assert b.resumo_fila() == {"pendente": 1, "sem_dados": 2}
+    assert b.proximo_pendente(2) == 2 and b.produtos(1) == []
+    escolhidos = _escolher(b.produtos(2), ("SPOC", "TESS-SPOC"), 2)
+    assert [p["data_url"] for p in escolhidos] == ["mast:c_lc.fits", "mast:d_lc.fits"]   # SPOC 120 s; depois setor 9
+
+
 class _Tabela(dict):
     def __len__(self):
         return len(self["author"])

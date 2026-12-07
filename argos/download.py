@@ -167,8 +167,84 @@ def selecionar_produtos(tabela, tic: int, autores: tuple[str, ...], max_setores:
     return [por_setor[s][1] for s in sorted(por_setor)[:max_setores]]
 
 
+def listar_produtos_regiao(ra: float, dec: float, raio_graus: float, cfg: Config) -> dict[int, list[dict]]:
+    """UMA consulta ao MAST para o campo inteiro: quais estrelas têm curva de luz, de qual autor,
+    em qual setor, e o endereço de cada arquivo.
+
+    Substitui uma busca por estrela (5–15 s cada, e dois terços delas só para descobrir que
+    não há dados). Medido em 2026-12-07: 16 s para um campo de 0,15°; 25 s para 0,5°.
+    """
+    import astropy.units as u
+    from astropy.coordinates import SkyCoord
+    from astroquery.mast import Observations
+
+    t = _com_retentativas(
+        lambda: Observations.query_criteria(coordinates=SkyCoord(ra * u.deg, dec * u.deg), radius=raio_graus * u.deg,
+                                            obs_collection=["TESS", "HLSP"],
+                                            provenance_name=list(cfg.varredura.autores),
+                                            dataproduct_type="timeseries"),
+        f"consulta de produtos MAST ({ra:.4f}, {dec:.4f}, r={raio_graus}°)")
+    produtos: dict[int, list[dict]] = {}
+    for l in t:
+        nome, url = str(l["target_name"]).strip(), str(l["dataURL"]).strip()
+        if not nome.isdigit() or not url.endswith("_lc.fits"):
+            continue     # só curvas de luz de alvos TIC (ignora, p.ex., produtos de imagem)
+        produtos.setdefault(int(nome), []).append({"setor": int(l["sequence_number"]), "autor": str(l["provenance_name"]),
+                                                   "exptime_s": float(l["t_exptime"]), "data_url": url})
+    return produtos
+
+
+def _escolher(produtos: list[dict], autores: tuple[str, ...], max_setores: int) -> list[dict]:
+    """Mesma preferência de `selecionar_produtos`: um produto por setor; autor preferido; cadência
+    mais próxima de 120 s (20 s evitada); setores mais antigos primeiro."""
+    por_setor: dict[int, tuple[tuple[int, float], dict]] = {}
+    for p in produtos:
+        if p["autor"] not in autores:
+            continue
+        e = p["exptime_s"]
+        chave = (autores.index(p["autor"]), abs(e - 120.0) + (1e4 if e < 100 else 0))
+        if p["setor"] not in por_setor or chave < por_setor[p["setor"]][0]:
+            por_setor[p["setor"]] = (chave, p)
+    return [por_setor[s][1] for s in sorted(por_setor)[:max_setores]]
+
+
+def baixar_produtos(tic: int, produtos: list[dict], cfg: Config) -> list[ArquivoLC]:
+    """Baixa direto pelo endereço já conhecido (sem nova busca), com cache e SHA-256."""
+    import lightkurve as lk
+    from astroquery.mast import Observations
+
+    alvo = f"TIC {tic}"
+    escolhidos = _escolher(produtos, cfg.varredura.autores, cfg.varredura.max_setores)
+    if not escolhidos:
+        raise SemDados(f"Nenhuma curva de luz de {cfg.varredura.autores} para '{alvo}'")
+    repo = Repositorio(cfg)
+    pasta = repo.dir_mast / "direto"
+    pasta.mkdir(parents=True, exist_ok=True)
+    resultado: list[ArquivoLC] = []
+    for p in escolhidos:
+        destino = pasta / p["data_url"].rsplit("/", 1)[-1]
+        if not destino.exists():
+            parcial = destino.with_suffix(".parcial")
+
+            def obter():
+                status, msg, _ = Observations.download_file(p["data_url"], local_path=str(parcial))
+                if status != "COMPLETE":
+                    raise ErroAquisicao(f"download incompleto ({status}): {msg}")
+
+            _com_retentativas(obter, f"download '{alvo}' setor {p['setor']}")
+            parcial.replace(destino)       # só vira arquivo válido quando o download termina
+        lc = lk.read(str(destino), quality_bitmask="none")
+        arq = ArquivoLC(alvo=alvo, caminho=str(destino), setor=p["setor"], autor=p["autor"], exptime_s=p["exptime_s"],
+                        nome_produto=destino.name, sha256=sha256_arquivo(destino),
+                        baixado_em=datetime.now(timezone.utc).isoformat(), metadados=extrair_metadados(lc))
+        log.info(f"{alvo}: setor {p['setor']} disponível em {destino.name}", extra={"dados": arq.como_dict()})
+        resultado.append(arq)
+    repo.registrar(resultado)
+    return resultado
+
+
 def baixar_tic(tic: int, cfg: Config) -> list[ArquivoLC]:
-    """Varredura: baixa os produtos do TIC segundo as preferências de `cfg.varredura`."""
+    """Caminho antigo (uma busca por estrela): usado para alvos sem produtos registrados."""
     import lightkurve as lk
 
     alvo = f"TIC {tic}"

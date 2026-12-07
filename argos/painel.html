@@ -71,10 +71,10 @@
   .aba.ativa { background: var(--texto); color: #0b0f0f; }
   .aba.ativa b { color: #0b0f0f; }
   /* linha do tempo */
-  #tempo { position: fixed; left: 378px; right: 24px; bottom: 84px; height: 96px; padding: 12px 18px; border-radius: 22px; }
+  #tempo { position: fixed; left: 378px; right: 24px; bottom: 84px; height: 152px; padding: 12px 14px; border-radius: 22px; }
   #tempo svg { width: 100%; height: 100%; display: block; overflow: visible; }
   /* relatório da estrela */
-  #rel { position: fixed; top: 84px; right: 24px; bottom: 196px; width: min(420px, calc(100vw - 48px)); overflow-y: auto; padding: 18px 20px 22px;
+  #rel { position: fixed; top: 84px; right: 24px; bottom: 252px; width: min(420px, calc(100vw - 48px)); overflow-y: auto; padding: 18px 20px 22px;
     transform: translateX(calc(100% + 40px)); transition: transform .28s cubic-bezier(.2,.8,.2,1); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
   body.rel-aberto #rel { transform: none; }
   .bloco { background: var(--vidro2); border: 1px solid rgba(255,255,255,.06); border-radius: 18px; padding: 14px 16px; margin-top: 10px; }
@@ -94,7 +94,7 @@
   #rel img { width: 100%; border-radius: 12px; margin-top: 8px; background: #fff; }
   .chave { border: 1px solid var(--borda); background: transparent; border-radius: 99px; padding: 6px 13px; cursor: pointer; font-size: 12px; color: var(--suave); }
   /* lista */
-  #lista { position: fixed; left: 378px; right: 24px; top: 84px; bottom: 196px; padding: 16px 18px; overflow: auto; display: none; }
+  #lista { position: fixed; left: 378px; right: 24px; top: 84px; bottom: 252px; padding: 16px 18px; overflow: auto; display: none; }
   body.lista-aberta #lista { display: block; }
   body.lista-aberta.rel-aberto #lista { right: 460px; }
   table { width: 100%; border-collapse: collapse; }
@@ -105,6 +105,34 @@
   #legenda { position: fixed; left: 30px; bottom: 88px; font-size: 11px; color: var(--fraco); width: 320px; line-height: 1.4; pointer-events: none; }
   :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .ponto.ativo, .medidor i.ativa, .alvo-pulso { animation: none !important; } #rel { transition: none; } }
+  /* camada de rastreamento: mira sobre a estrela em análise, faixa de aviso e leituras recentes */
+  .hud { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+  #mira { position: fixed; width: 92px; height: 92px; margin: -46px 0 0 -46px; pointer-events: none; display: none; z-index: 4; }
+  #mira::before, #mira::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(var(--ok), var(--ok)) top left / 18px 2px no-repeat, linear-gradient(var(--ok), var(--ok)) top left / 2px 18px no-repeat,
+      linear-gradient(var(--ok), var(--ok)) bottom right / 18px 2px no-repeat, linear-gradient(var(--ok), var(--ok)) bottom right / 2px 18px no-repeat; }
+  #mira::after { transform: scaleX(-1); }
+  #mira i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+    background: linear-gradient(var(--ok), var(--ok)) center / 14px 1px no-repeat, linear-gradient(var(--ok), var(--ok)) center / 1px 14px no-repeat; }
+  #mira-txt { position: absolute; left: 0; top: 100%; margin-top: 6px; white-space: nowrap; font-size: 10.5px; line-height: 1.5; color: var(--ok); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  #mira-txt b { display: block; font-size: 12px; color: #fff; font-weight: 400; }
+  #mira.longe { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  #mira.longe::before, #mira.longe::after { background-size: 6px 1px, 1px 6px, 6px 1px, 1px 6px; }
+  #mira.longe i { display: none; }
+  #mira.longe #mira-txt { font-size: 9px; margin-top: 3px; left: 100%; top: 0; margin-left: 6px; line-height: 20px; color: rgba(159,227,196,.85); }
+  #mira.pulsa { animation: travar 1.2s ease-out; }
+  @keyframes travar { 0% { transform: scale(1.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  #faixa { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 6; display: none; padding: 7px 18px; font-size: 12px; white-space: nowrap;
+    max-width: calc(100vw - 30px); overflow: hidden; text-overflow: ellipsis; color: #0b0f0f; background: var(--cor); border-radius: 4px; cursor: pointer; }
+  #leituras { display: flex; gap: 10px; height: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  .leitura { flex: 0 0 172px; border: 1px solid rgba(255,255,255,.10); border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.35); cursor: pointer; padding: 0; text-align: left; display: grid; grid-template-rows: 1fr auto; }
+  .leitura:hover { border-color: rgba(255,255,255,.35); }
+  .leitura.achado { border-color: var(--achado); }
+  .leitura .foto { background: #050708 center / cover no-repeat; min-height: 54px; position: relative; }
+  .leitura .foto::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 1px solid var(--cor, #fff); border-radius: 50%; }
+  .leitura .txt { padding: 5px 8px 6px; font-size: 9.5px; line-height: 1.45; color: var(--suave); }
+  .leitura .txt b { display: block; color: var(--cor, var(--texto)); font-weight: 400; }
+  @media (prefers-reduced-motion: reduce) { #mira.pulsa { animation: none; } }
   .acao { border: 0; border-radius: 99px; padding: 10px 18px; cursor: pointer; background: var(--texto); color: #0b0f0f; font-weight: 400; font-size: 13.5px; margin-top: 12px; width: 100%; }
   .acao:hover { background: #fff; } .acao:disabled { opacity: .55; cursor: default; }
   .acao.pausar { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
@@ -119,11 +147,13 @@
     #topo { flex-wrap: wrap; justify-content: flex-end; max-width: 62vw; }
     #esq { position: static; width: auto; margin: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
     #campo { max-width: 300px; margin-left: auto; margin-right: auto; }
-    #tempo, #lista { position: static; margin: 14px; } #tempo { height: 110px; }
+    #tempo, #lista { position: static; margin: 14px; } #tempo { height: 172px; }
     #lista { max-height: 70vh; } body.lista-aberta.rel-aberto #lista { right: auto; }
     #legenda { position: static; width: auto; margin: 0 20px 14px; }
     #nav { position: sticky; bottom: 12px; left: auto; transform: none; margin: 14px; z-index: 5; flex-wrap: wrap; justify-content: center; border-radius: 26px; overflow: visible; background: rgba(28,35,34,.92); }
-    #rel { position: fixed; inset: 0; width: auto; border-radius: 0; z-index: 20; transform: none; display: none; background: rgba(12,17,17,.94); padding: 20px 18px 40px; }
+    /* folha inferior: o mapa continua visível em cima, mostrando a estrela e as vizinhas */
+    #rel { position: fixed; inset: 46vh 0 0 0; width: auto; border-radius: 26px 26px 0 0; z-index: 20; transform: none; display: none; background: rgba(14,19,19,.96); padding: 18px 18px 40px; }
+    body.rel-aberto #ceu, body.rel-aberto #atlas { height: 46vh; min-height: 0; }
     body.rel-aberto #rel { display: block; } body.rel-aberto { overflow: hidden; }
   }
 </style>
@@ -147,6 +177,7 @@
   <button class="vidro redondo" id="b-mais" title="Aproximar" aria-label="Aproximar o mapa">+</button>
   <button class="vidro redondo" id="b-menos" title="Afastar" aria-label="Afastar o mapa">−</button>
   <button class="vidro redondo" id="b-centro" title="Ver o céu inteiro" aria-label="Ver o céu inteiro">◎</button>
+  <button class="vidro redondo ativo" id="b-seguir" title="Acompanhar no mapa a estrela em análise" aria-label="Acompanhar no mapa a estrela em análise" aria-pressed="true">⌖</button>
   <button class="vidro redondo" id="b-lista" title="Lista de estrelas" aria-label="Abrir a lista de estrelas">≡</button>
 </div>
 
@@ -176,7 +207,9 @@
   <div class="rot" id="vazio" style="padding:20px 10px"></div>
 </section>
 
-<section class="vidro" id="tempo" aria-label="Linha do tempo das análises"><svg id="tl"></svg></section>
+<section class="vidro" id="tempo" aria-label="Leituras recentes"><div id="leituras"></div></section>
+<div id="mira" aria-hidden="true"><i></i><div class="hud" id="mira-txt"></div></div>
+<button class="hud" id="faixa"></button>
 <aside class="vidro" id="rel" aria-label="Relatório da estrela"></aside>
 <nav class="vidro" id="nav" aria-label="Filtrar por situação"></nav>
 <div id="legenda"></div>
@@ -261,6 +294,7 @@ function construirFundo() {
   return g;
 }
 function desenharCeu() {
+  if (aladin) return;                              // o atlas real está ativo: o mapa de reserva não é desenhado
   const s = $("ceu");
   if (!camFundo) { camFundo = construirFundo(); }
   const g = svg("g"), z = Math.sqrt(vista.zoom);
@@ -330,9 +364,30 @@ function iniciarAtlas() {
     anelCampos = A.graphicOverlay({ color: "#e6edea", lineWidth: 1 }); aladin.addOverlay(anelCampos);
     anelAlvo = A.graphicOverlay({ color: "#9fe3c4", lineWidth: 2 }); aladin.addOverlay(anelAlvo);
     document.body.classList.add("atlas-ok"); marcarFundo("P/Mellinger/color");
+    fundoPorZoom.atual = "P/Mellinger/color";
+    // Qualquer mudança de zoom (roda do mouse, pinça, botões) reavalia o fundo: o DSS2 no céu
+    // inteiro vira uma colcha de retalhos de placas fotográficas.
+    aladin.on("zoomChanged", fov => { const f = Array.isArray(fov) ? fov[0] : fov; fundoPorZoom(f); ajustarEscala(f); });
+    ajustarEscala(300);
     document.querySelectorAll("#fundos button").forEach(b => b.onclick = () => { fundoManual = true; aladin.setBaseImageLayer(b.dataset.s); marcarFundo(b.dataset.s); });
     if (resumo) desenharAtlas();
   }).catch(e => console.warn("Aladin Lite indisponível; usando o mapa de reserva.", e));
+}
+/* Tamanho dos marcadores conforme o zoom: pontos discretos no céu inteiro, marcadores maiores de perto.
+   As camadas de vizinhança (escala de segundos de arco) só aparecem bem de perto. */
+let escalaAtual = "";
+function ajustarEscala(fov) {
+  const e = fov > 40 ? "longe" : fov > 3 ? "medio" : "perto";
+  if (e !== escalaAtual) {
+    escalaAtual = e;
+    const base = { longe: 5, medio: 9, perto: 14 }[e];
+    for (const s of ORDEM) {
+      const tam = s === "candidata_nova" ? base + (e === "longe" ? 3 : 4) : s === "sem_deteccao" ? Math.max(3, base - 4) : base;
+      try { camadas[s].updateShape({ sourceSize: tam }); } catch (err) { /* versão do Aladin sem updateShape: mantém o tamanho inicial */ }
+    }
+  }
+  const perto = fov < 0.6;
+  for (const c of [camVizSim, camVizNao, anelAbertura]) if (c) { try { perto ? c.show() : c.hide(); } catch (err) { /* idem */ } }
 }
 /* Fundo automático: mosaico da Via Láctea no céu inteiro; fotografias DSS2 ao aproximar. */
 function fundoPorZoom(fov) {
@@ -447,38 +502,52 @@ function desenharNav() {
   $("nav").replaceChildren(aba(null, "Todas", total), ...ORDEM.map(s => aba(s, STATUS[s], st[s] || 0)));
 }
 
-/* ---------- linha do tempo ---------- */
+/* ---------- leituras recentes, faixa de aviso e mira ---------- */
+const ROTULO = { candidata_nova: "CANDIDATA NOVA", conhecida: "VARIÁVEL CONHECIDA", contaminada: "POSSÍVEL CONTAMINAÇÃO", duvidosa: "DUVIDOSA", artefato: "ARTEFATO", sem_deteccao: "SEM SINAL" };
+/* Miniatura REAL do céu em torno da estrela: serviço hips2fits do CDS sobre o levantamento DSS2 (7′ de lado) */
+const miniatura = (ra, dec) => "https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=150&height=80&fov=0.12&projection=TAN&coordsys=icrs&format=jpg&ra=" + ra + "&dec=" + dec;
+let assinaturaLeituras = "", faixaVista = 0;
 function desenharTempo() {
-  const s = $("tl"), W = s.clientWidth || 600, H = s.clientHeight || 70; s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.replaceChildren();
-  const rec = (resumo.recentes || []).slice().reverse(), agora = Date.now() - desvioRelogio;
-  const t0 = Math.min(agora - 10 * 60e3, ...rec.map(r => new Date(r.executado_em).getTime() - 60e3)), t1 = agora + (agora - t0) * .06;
-  const X = t => 6 + (W - 12) * (t - t0) / (t1 - t0);
-  for (let i = 0; i <= 60; i++) { const x = 6 + (W - 12) * i / 60, g = i % 10 === 0; s.append(svg("path", { d: `M${x} ${g ? 2 : 6}V12`, stroke: `rgba(255,255,255,${g ? .4 : .16})`, "stroke-width": 1 })); }
-  for (let i = 0; i <= 5; i++) { const t = t0 + (t1 - t0) * i / 6; s.append(svg("text", { x: X(t), y: 27, fill: "rgba(238,241,239,.42)", "font-size": 11 }, new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }))); }
-  const xa = X(agora);
-  s.append(svg("path", { d: `M${xa} 4V${H}`, stroke: "#eef1ef", "stroke-width": 1.2, "stroke-dasharray": "2 4" }));
-  s.append(svg("path", { d: `M${xa - 5} 0h10l-5 7z`, fill: "#eef1ef" }));
-  /* Cada análise é uma marca no instante exato; o rótulo só aparece se couber sem
-     cobrir outro (do mais recente para o mais antigo). A posição nunca é deslocada. */
-  const ocupado = [[], []];
-  rec.slice().reverse().forEach(r => {
-    const x = X(new Date(r.executado_em).getTime()), achado = r.status === "candidata_nova", txt = `TIC ${r.tic}`, w = txt.length * 6.2 + 26;
-    const g = svg("g", { style: "cursor:pointer" });
-    g.append(svg("path", { d: `M${x} 14V34`, stroke: achado ? "var(--achado)" : "rgba(255,255,255,.3)", "stroke-width": 1 }));
-    const x0 = Math.max(0, Math.min(W - w, x - w + 9));
-    const linha = [0, 1].find(k => ocupado[k].every(([a, b]) => x0 + w + 4 < a || x0 > b + 4));
-    if (linha === undefined) g.append(svg("circle", { cx: x, cy: 34, r: 3, fill: cor(r.status) }));
-    else {
-      ocupado[linha].push([x0, x0 + w]); const y = 34 + linha * 20;
-      g.append(svg("rect", { x: x0, y, width: w, height: 17, rx: 8.5, fill: achado ? "var(--achado)" : "rgba(40,48,46,.92)", stroke: "rgba(255,255,255,.12)" }));
-      g.append(svg("circle", { cx: x0 + 10, cy: y + 8.5, r: 3, fill: achado ? "#0b0f0f" : cor(r.status) }));
-      g.append(svg("text", { x: x0 + 18, y: y + 12.5, fill: achado ? "#0b0f0f" : "rgba(238,241,239,.85)", "font-size": 11 }, txt));
-    }
-    g.append(svg("title", {}, `TIC ${r.tic} · ${STATUS[r.status] || r.status} · ${new Date(r.executado_em).toLocaleTimeString("pt-BR")}`));
-    g.addEventListener("click", () => abrir(r.id)); s.append(g);
-  });
-  if (!rec.length) s.append(svg("text", { x: 8, y: 52, fill: "rgba(238,241,239,.4)", "font-size": 12 }, "Nenhuma análise ainda. As estrelas aparecem aqui conforme são processadas."));
+  const rec = resumo.recentes || [];
+  const assinatura = rec.map(r => r.id).join(",");
+  if (assinatura !== assinaturaLeituras) {
+    assinaturaLeituras = assinatura;
+    $("leituras").replaceChildren(...(rec.length ? rec.map(r => el("button", { class: "leitura" + (r.status === "candidata_nova" ? " achado" : ""), style: `--cor:${cor(r.status)}`,
+        onclick: () => abrir(r.id), title: `Abrir o relatório de TIC ${r.tic}` },
+      el("div", { class: "foto", style: r.ra == null ? "" : `background-image:url("${miniatura(r.ra, r.dec)}")` }),
+      el("div", { class: "txt hud" }, `LEITURA ${String(r.id).padStart(4, "0")} // ${new Date(r.executado_em).toLocaleTimeString("pt-BR")}`,
+        el("b", { text: ROTULO[r.status] || r.status }), `TIC ${r.tic}` + (r.periodo_d ? ` // P ${Number(r.periodo_d).toFixed(4)} D` : ""))))
+      : [el("div", { class: "rot", style: "align-self:center;padding:0 6px", text: "Nenhuma leitura ainda. Cada estrela analisada aparece aqui com a foto do céu em volta dela." })]));
+  }
+  /* faixa: só para o que merece atenção, e só na leitura mais recente */
+  const u = rec[0], f = $("faixa");
+  if (u && (u.status === "candidata_nova" || u.status === "conhecida") && u.id !== faixaVista) {
+    f.style.setProperty("--cor", u.status === "candidata_nova" ? "var(--achado)" : "#e6edea");
+    f.textContent = `${ROTULO[u.status]} // TIC ${u.tic}` + (u.periodo_d ? ` // P = ${Number(u.periodo_d).toFixed(5)} D` : "") + (u.snr ? ` // S/N ${Number(u.snr).toFixed(0)}` : "") + " // ABRIR";
+    f.style.display = "block"; f.onclick = () => { faixaVista = u.id; f.style.display = "none"; abrir(u.id); };
+  } else if (!u || u.id === faixaVista || (u.status !== "candidata_nova" && u.status !== "conhecida")) f.style.display = "none";
 }
+/* mira: acompanha na tela a estrela que o sistema está analisando */
+let seguir = true, alvoSeguido = null;
+$("b-seguir").onclick = () => { seguir = !seguir; $("b-seguir").classList.toggle("ativo", seguir); $("b-seguir").setAttribute("aria-pressed", seguir); alvoSeguido = null; };
+function atualizarMira() {
+  const m = $("mira"), p = resumo && resumo.progresso;
+  if (!aladin || !p || !(p.tic > 0) || p.ra == null) { m.style.display = "none"; return; }
+  if (seguir && alvoSeguido !== p.tic && !document.body.classList.contains("rel-aberto")) {
+    alvoSeguido = p.tic; irPara(p.ra, p.dec, 0.5);            // 30′ de céu real em volta da estrela
+    m.classList.remove("pulsa"); void m.offsetWidth; m.classList.add("pulsa");
+  }
+  const xy = aladin.world2pix(p.ra, p.dec), cx = $("atlas").getBoundingClientRect();
+  if (!xy || xy[0] < 0 || xy[1] < 0 || xy[0] > cx.width || xy[1] > cx.height) { m.style.display = "none"; return; }
+  m.style.display = "block"; m.style.left = (cx.left + xy[0]) + "px"; m.style.top = (cx.top + xy[1]) + "px";
+  const longe = fovAtual() > 15;                    // vista ampla: mira pequena e só o essencial no texto
+  m.classList.toggle("longe", longe);
+  const s = Math.max(0, Math.round((Date.now() - desvioRelogio - new Date(p.iniciado_em).getTime()) / 1000));
+  $("mira-txt").replaceChildren(
+    ...(longe ? [`TIC ${p.tic} // ${p.etapa}/5`] : [el("b", { text: p.etapa <= 2 ? "ADQUIRINDO ALVO…" : p.etapa === 3 ? "SINAL DETECTADO" : p.etapa === 4 ? "VERIFICANDO…" : "GRAVANDO" }),`TIC ${p.tic} // TMAG ${fmt(p.tmag, 2)}`, el("br"),
+      `ETAPA ${p.etapa}/5 // T+${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`]));
+}
+(function laco() { atualizarMira(); requestAnimationFrame(laco); })();
 
 /* ---------- lista ---------- */
 function desenharLista() {
@@ -534,6 +603,7 @@ async function abrir(id) {
           el("div", { style: "text-align:right" }, el("div", { class: "valor" }, numeroGrande(d.periodo_d, d.periodo_d < 1 ? 5 : 4)), el("div", { class: "rot", text: "período em dias" }))),
       el("div", { style: "margin-top:10px" }, el("span", { class: "etq", style: `--cor:${cor(d.status)}`, text: STATUS[d.status] || d.status })),
       el("div", { class: "texto-situ", text: d.justificativa })),
+    el("div", { class: "bloco", id: "bloco-viz" }, el("h3", { text: "Vizinhança no Gaia DR4" }), el("div", { class: "texto-situ", style: "margin:0", text: "Consultando as estrelas vizinhas…" })),
     ...(des && des.dobrada ? [bloco("Curva de luz dobrada no período", curvaLinha([...des.dobrada, ...des.dobrada], { alt: 130, destaque: 6 }),
       el("div", { class: "rot", text: "Dois ciclos · mediana do brilho medido em cada fase · em vermelho, o mínimo" }))] : []),
     ...(des && des.tempo ? [bloco("Brilho ao longo do tempo", curvaLinha(des.tempo, { alt: 80 }),
@@ -559,10 +629,49 @@ async function abrir(id) {
     ...(d.frequencias.length ? [bloco("Frequências extraídas", ...d.frequencias.slice(0, 8).map(f => kv(`f${f.ordem} · ${fmt(f.frequencia, 4)} c/d`, `${fmtAmp(f.amplitude)} · ${f.harmonico || "independente"}`)))] : []),
     ...(imgs.length ? [bloco(null, el("button", { class: "chave", text: "Ver os gráficos completos da análise", onclick: e => { area.hidden = !area.hidden; e.target.textContent = area.hidden ? "Ver os gráficos completos da análise" : "Ocultar os gráficos"; } }), area)] : []),
     el("div", { class: "rot num", style: "margin-top:12px", text: `análise #${d.id} · ${new Date(d.executado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · config ${d.hash_config} · ${d.historico.length} análise(s) deste alvo` }));
-  document.body.classList.add("rel-aberto"); $("rel").scrollTop = 0; desenharCeu(); desenharCampo();
-  if (d.ra != null) irPara(d.ra, d.dec, 0.35);     // o atlas vai até a estrela: ~21′ de céu real em volta dela
+  document.body.classList.add("rel-aberto"); $("rel").scrollTop = 0; window.scrollTo(0, 0); desenharCeu(); desenharCampo();
+  if (d.ra != null) irPara(d.ra, d.dec, 0.06);     // ~3,6′ de céu real: a abertura do TESS e as vizinhas ficam visíveis
+  carregarVizinhas(id);
 }
-function fechar() { document.body.classList.remove("rel-aberto"); selecionada = null; if (resumo) { desenharCeu(); desenharCampo(); } }
+/* Vizinhas do Gaia DR4: quais poderiam, por conservação de fluxo, produzir o sinal observado */
+let camVizSim = null, camVizNao = null, anelAbertura = null;
+function limparVizinhas() { for (const c of [camVizSim, camVizNao, anelAbertura]) if (c) c.removeAll(); }
+async function carregarVizinhas(id) {
+  limparVizinhas();
+  let v; try { v = await (await fetch(`/api/vizinhas/${id}`)).json(); } catch (e) { v = { avaliado: false, motivo: e.message }; }
+  if (selecionada !== id) return;                  // o usuário já abriu outra estrela
+  const b = $("bloco-viz"); if (!b) return;
+  const pct = x => x == null ? "—" : x >= 10 ? "> 1000 %" : (100 * x).toPrecision(3) + " %";
+  const titulo = el("h3", { text: "Vizinhança no Gaia DR4" });
+  if (!v.avaliado) { b.replaceChildren(titulo, el("div", { class: "texto-situ", style: "margin:0", text: "Não avaliada: " + (v.motivo || v.erro || "sem dados") })); return; }
+  const alvoTic = dados.find(x => x.id === id);
+  const moveu = alvoTic && v.alvo ? Math.hypot((v.alvo.ra - alvoTic.ra) * Math.cos(alvoTic.dec * Math.PI / 180), v.alvo.dec - alvoTic.dec) * 3600 : 0;
+  const dentro = v.vizinhas.filter(x => x.na_abertura).sort((a, c) => (c.capaz === true) - (a.capaz === true) || a.sep_arcsec - c.sep_arcsec);
+  b.replaceChildren(titulo,
+    el("div", { class: "sinal" }, el("div", {}, tracos(v.fracao_fluxo_alvo, "var(--texto)"), el("div", { class: "rot", text: "parte da luz na abertura que é do alvo" })),
+      el("div", { style: "text-align:right" }, el("div", { class: "valor" }, numeroGrande(100 * v.fracao_fluxo_alvo, 1)), el("div", { class: "rot", text: "por cento" }))),
+    el("div", { class: "texto-situ", text: v.resumo + "." }),
+    ...dentro.slice(0, 8).map(x => el("div", { class: "linha" },
+      el("span", { text: x.capaz ? "!" : "·", style: `color:${x.capaz ? "var(--alerta)" : "var(--fraco)"}` }),
+      el("div", {}, el("div", { class: "num", text: `a ${x.sep_arcsec.toFixed(1)}″ · ${x.delta_g.toFixed(1)} mag mais fraca · ${(100 * x.fluxo_rel_alvo).toPrecision(2)} % do brilho do alvo` }),
+        el("div", { class: "sub", text: x.capaz == null ? "sem amplitude para avaliar" : x.capaz
+          ? `poderia produzir o sinal se variasse ${pct(x.amplitude_necessaria)} do próprio brilho`
+          : `excluída: teria que variar ${pct(x.amplitude_necessaria)} do próprio brilho` })))),
+    ...(dentro.length > 8 ? [el("div", { class: "rot", text: `e mais ${dentro.length - 8} fonte(s) mais fracas na abertura` })] : []),
+    ...(moveu > 4 ? [el("div", { class: "texto-situ", text: `Os círculos estão onde o Gaia mediu a estrela em 2017. Ela está ${moveu.toFixed(0)}″ fora da posição do catálogo de entrada (época 2000): é uma estrela de movimento próprio alto, e na fotografia, que é mais antiga, aparece deslocada.` })] : []),
+    el("div", { class: "rot", style: "margin-top:8px", text: "Critério: conservação de fluxo, com brilhos na banda G e margem de 2,5× para a banda do TESS. Não vê companheiras a menos de ~0,5″. Círculos no mapa: um pixel do TESS (21″) e a abertura típica (42″)." }));
+  if (!aladin || !v.alvo) return;
+  if (!anelAbertura) {
+    anelAbertura = A.graphicOverlay({ color: "#eef1ef", lineWidth: 1.5 }); aladin.addOverlay(anelAbertura);
+    camVizNao = A.catalog({ name: "Vizinhas excluídas", shape: "circle", color: "#8f9996", sourceSize: 10 }); aladin.addCatalog(camVizNao);
+    camVizSim = A.catalog({ name: "Vizinhas possíveis", shape: "square", color: "#ff5a4f", sourceSize: 14 }); aladin.addCatalog(camVizSim);
+  }
+  anelAbertura.add(A.circle(v.alvo.ra, v.alvo.dec, 21 / 3600));                       // um pixel do TESS
+  anelAbertura.add(A.circle(v.alvo.ra, v.alvo.dec, v.raio_abertura_arcsec / 3600));   // abertura típica
+  camVizSim.addSources(v.vizinhas.filter(x => x.capaz).map(x => A.source(x.ra, x.dec, { name: "possível origem" })));
+  camVizNao.addSources(v.vizinhas.filter(x => x.na_abertura && !x.capaz).map(x => A.source(x.ra, x.dec, { name: "excluída" })));
+}
+function fechar() { document.body.classList.remove("rel-aberto"); selecionada = null; limparVizinhas(); if (resumo) { desenharCeu(); desenharCampo(); } }
 document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
 
 /* ---------- atualização ---------- */

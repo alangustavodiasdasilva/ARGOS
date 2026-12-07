@@ -90,7 +90,8 @@ def resumo(con: sqlite3.Connection) -> dict:
                         "FROM progresso p LEFT JOIN alvos a ON a.tic=p.tic WHERE p.id=1").fetchone()
         prog = dict(p) if p else None
     recentes = [dict(r) for r in con.execute(
-        "SELECT id, tic, status, periodo_d, executado_em FROM analises ORDER BY id DESC LIMIT 8")]
+        "SELECT an.id, an.tic, an.status, an.periodo_d, an.snr, an.executado_em, a.ra, a.dec, a.tmag "
+        "FROM analises an JOIN alvos a ON a.tic=an.tic ORDER BY an.id DESC LIMIT 12")]
     from datetime import datetime, timezone
     return {"versao": __version__, "fila": fila, "status": status, "eventos": eventos, "regioes": regioes,
             "ultima_analise": ultimo, "processando": em_curso["tic"] if em_curso else None,
@@ -139,6 +140,38 @@ def analise(con: sqlite3.Connection, aid: int) -> dict | None:
     return d
 
 
+def vizinhas_da_analise(con: sqlite3.Connection, aid: int, cfg, dir_cache: Path) -> dict | None:
+    """Vizinhança Gaia DR4 de uma análise: usa a gravada na análise; para análises antigas ou de
+    estrelas já catalogadas, consulta agora e guarda num cache local (o banco não é alterado)."""
+    from argos.varredura import pico_a_pico
+    from argos.vizinhanca import avaliar_origem, consultar_vizinhas, resumo_texto
+
+    r = con.execute("SELECT an.resultados_json, an.amplitude, a.ra, a.dec, a.tmag, a.pmra, a.pmdec FROM analises an "
+                    "JOIN alvos a ON a.tic=an.tic WHERE an.id=?", (aid,)).fetchone()
+    if r is None:
+        return None
+    res = json.loads(r["resultados_json"] or "{}")
+    viz = res.get("vizinhanca")
+    arq = dir_cache / f"vizinhas_{aid}.json"
+    if viz is None and arq.exists():
+        viz = json.loads(arq.read_text(encoding="utf-8"))
+    if viz is None:
+        if r["ra"] is None:
+            return {"avaliado": False, "motivo": "alvo sem coordenadas"}
+        pm = None
+        if r["pmra"] is not None and r["pmdec"] is not None:
+            pm = (r["pmra"] ** 2 + r["pmdec"] ** 2) ** 0.5
+        pico = pico_a_pico(res.get("desenho")) or (2 * r["amplitude"] if r["amplitude"] else None)
+        try:
+            viz = avaliar_origem(consultar_vizinhas(r["ra"], r["dec"], pm, r["tmag"], cfg), pico)
+        except Exception as e:  # noqa: BLE001
+            return {"avaliado": False, "motivo": f"consulta ao Gaia DR4 falhou ({type(e).__name__}: {str(e)[:120]})"}
+        dir_cache.mkdir(parents=True, exist_ok=True)
+        arq.write_text(json.dumps(viz), encoding="utf-8")
+    viz["resumo"] = resumo_texto(viz)[1]
+    return viz
+
+
 class ControleVarredura:
     """Liga e pausa a varredura autônoma a partir do painel.
 
@@ -163,23 +196,28 @@ class ControleVarredura:
         return {"rodando": self.rodando, "parando": self.rodando and self._parar.is_set(), "erro": self.erro}
 
     def _externa_ativa(self) -> bool:
-        """Outra varredura (ex.: `argos autonomo` num terminal) atualizou o progresso há pouco?"""
-        from datetime import datetime, timezone
+        """Há outra varredura viva (ex.: `argos autonomo` num terminal)?
+
+        Critério: o processo que gravou o registro de progresso ainda existe e não é este.
+        (A versão anterior olhava a idade do registro e confundia um processo morto num reinício
+        com uma varredura em andamento: o painel recusou-se a iniciar em 2026-12-07.)
+        """
+        import os
+
+        from argos.db import processo_vivo
 
         caminho = self.cfg.diretorio_dados / "argos.db"
         if not caminho.exists():
             return False
         con = _conectar(caminho)
         try:
-            if not con.execute("SELECT 1 FROM sqlite_master WHERE name='progresso'").fetchone():
-                return False
-            r = con.execute("SELECT atualizado_em FROM progresso WHERE id=1").fetchone()
+            colunas = {r["name"] for r in con.execute("PRAGMA table_info(progresso)")}
+            if "pid" not in colunas:
+                return False          # registro de versão antiga: não há como saber; não bloqueia
+            r = con.execute("SELECT pid FROM progresso WHERE id=1").fetchone()
         finally:
             con.close()
-        if not r or not r["atualizado_em"]:
-            return False
-        idade = (datetime.now(timezone.utc) - datetime.fromisoformat(r["atualizado_em"])).total_seconds()
-        return idade < 600
+        return bool(r) and r["pid"] != os.getpid() and processo_vivo(r["pid"])
 
     def iniciar(self) -> dict:
         import threading
@@ -269,6 +307,9 @@ def criar_servidor(caminho_db: Path, porta: int,
                         return self._json(alvos(con, parse_qs(url.query).get("status", [None])[0]))
                     if len(partes) == 3 and partes[:2] == ["api", "analise"] and partes[2].isdigit():
                         d = analise(con, int(partes[2]))
+                        return self._json(d) if d else self._json({"erro": "análise não encontrada"}, 404)
+                    if len(partes) == 3 and partes[:2] == ["api", "vizinhas"] and partes[2].isdigit() and controle:
+                        d = vizinhas_da_analise(con, int(partes[2]), controle.cfg, caminho_db.parent / "cache")
                         return self._json(d) if d else self._json({"erro": "análise não encontrada"}, 404)
                     if len(partes) == 3 and partes[0] == "img" and partes[1].isdigit() and partes[2] in IMAGENS:
                         r = con.execute("SELECT pasta_relatorio FROM analises WHERE id=?", (int(partes[1]),)).fetchone()

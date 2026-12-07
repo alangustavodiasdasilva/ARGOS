@@ -25,9 +25,12 @@ import argos
 from argos.config import Config
 from argos.crossmatch import ResultadoCruzamento, comparar_periodo, cruzar
 from argos.db import Banco
-from argos.download import ErroAquisicao, SemDados, _com_retentativas, baixar_tic
+from argos.detect import fap_surrogates
+from argos.download import (ErroAquisicao, SemDados, _com_retentativas, baixar_produtos, baixar_tic,
+                            listar_produtos_regiao)
 from argos.logs import obter_logger
 from argos.pipeline import ResultadoAlvo, analisar_alvo
+from argos.vizinhanca import avaliar_origem, consultar_vizinhas, resumo_texto
 
 log = obter_logger("varredura")
 
@@ -73,7 +76,21 @@ def adicionar_regiao(banco: Banco, ra: float, dec: float, raio_graus: float, cfg
         log.info(f"região ({ra:.4f}, {dec:.4f}) já registrada (id {rid})")
         return 0
     novos = banco.adicionar_alvos(alvos, rid)
-    banco.evento("regiao", f"Região {rid} ({ra:.3f}, {dec:.3f}, r={raio_graus}°): {len(alvos)} estrelas, {novos} novas na fila")
+    # Uma consulta só para saber quais estrelas do campo têm curva de luz do TESS.
+    # Se ela falhar, nada é marcado: os alvos seguem pelo caminho antigo (busca por estrela).
+    com_dados = None
+    try:
+        produtos = listar_produtos_regiao(ra, dec, raio_graus, cfg)
+        tics = {a["tic"] for a in alvos}
+        produtos = {t: p for t, p in produtos.items() if t in tics}
+        banco.gravar_produtos(produtos)
+        sem = sorted(tics - set(produtos))
+        banco.marcar_sem_dados(sem, f"MAST não lista curva de luz de {cfg.varredura.autores} para este alvo")
+        com_dados = len(produtos)
+    except ErroAquisicao as e:
+        banco.evento("erro", f"Região {rid}: consulta de produtos falhou ({e}); alvos seguirão com busca individual")
+    detalhe = f", {com_dados} com dados do TESS" if com_dados is not None else ""
+    banco.evento("regiao", f"Região {rid} ({ra:.3f}, {dec:.3f}, r={raio_graus}°): {len(alvos)} estrelas{detalhe}")
     return novos
 
 
@@ -143,14 +160,20 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
     from argos.confirmacao import confirmar
 
     alvo = banco.alvo(tic)
-    banco.progresso(tic, 1, "buscando e baixando as curvas de luz do TESS no arquivo MAST")
-    arquivos = baixar_tic(tic, cfg)
+    produtos = banco.produtos(tic)
+    if produtos:
+        banco.progresso(tic, 1, "baixando as curvas de luz do TESS (endereços já conhecidos)")
+        arquivos = baixar_produtos(tic, produtos, cfg)
+    else:
+        banco.progresso(tic, 1, "buscando e baixando as curvas de luz do TESS no arquivo MAST")
+        arquivos = baixar_tic(tic, cfg)
     setores = ", ".join(str(a.setor) for a in arquivos)
     banco.progresso(tic, 2, f"limpando os dados e procurando períodos (setores {setores}, {arquivos[0].autor})")
     res = analisar_alvo(f"TIC {tic}", cfg, [a.setor for a in arquivos], "ls")
-    cruz = conf = None
+    cruz = conf = viz = None
     final = res.final
     dom = final.ls.dominante if final and final.ls else None
+    desenho = dados_para_desenho(res) if final is not None and final.periodo_adotado else None
     if res.status != "sem_deteccao":
         pm = None
         if alvo is not None and alvo["pmra"] is not None and alvo["pmdec"] is not None:
@@ -164,8 +187,36 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
             # Estrelas já catalogadas não precisam de confirmação: poupa os serviços externos.
             banco.progresso(tic, 4, "sem registro nos catálogos; procurando o mesmo período no Gaia DR4 e no ZTF")
             conf = confirmar(ra, dec, pm, tmag, dom.frequencia, final.baseline_d, dom.amplitude, cfg)
+            banco.progresso(tic, 4, "contando as vizinhas no Gaia DR4 que poderiam produzir o sinal")
+            try:
+                viz = avaliar_origem(consultar_vizinhas(ra, dec, pm, tmag, cfg), pico_a_pico(desenho))
+            except Exception as e:  # noqa: BLE001 — falha de rede não pode virar "sem vizinhas"
+                viz = {"avaliado": False, "motivo": f"consulta ao Gaia DR4 falhou ({type(e).__name__}: {str(e)[:120]})"}
     banco.progresso(tic, 5, "decidindo a situação e gravando no banco")
     status, justificativa = decidir_status(res, cruz, conf)
+    surr = None
+    if status == "candidata_nova" and final is not None and final.ls is not None and final.ls.grade is not None:
+        # Última barreira antes do rótulo de candidata: ruído com o MESMO espectro dos resíduos
+        # consegue produzir um pico tão forte? Regra acrescentada em 2026-12-07, depois de 3
+        # "candidatas" em 76 estrelas, todas com S/N entre 5 e 7 e períodos de dias — o perfil
+        # típico de ruído correlacionado do TESS. Custa ~1 min, mas só roda para estas poucas.
+        banco.progresso(tic, 5, "candidata em potencial: simulando ruído com o mesmo espectro para testar o sinal")
+        series = [res.curvas_pdc[s].series_analise() for s in final.setores]
+        ts = np.concatenate([x[0] for x in series]); ys = np.concatenate([x[1] for x in series])
+        ds = np.concatenate([x[2] for x in series])
+        surr = fap_surrogates(ts, ys, ds, final.ls.frequencias, final.ls.grade, 0.0,
+                              cfg.varredura.n_surrogates_candidata, cfg.deteccao.semente)
+        if surr["excedentes"] > 0:
+            status = "duvidosa"
+            justificativa = (f"Sinal fraco (P = {final.periodo_adotado:.6f} d, S/N {dom.snr:.1f}) que NÃO se distingue do "
+                             f"ruído: {surr['excedentes']} de {surr['n_surrogates']} séries de ruído simulado com o mesmo "
+                             "espectro produziram um pico igual ou maior. Sem registro em catálogos, mas provavelmente "
+                             "ruído correlacionado do instrumento")
+        else:
+            justificativa += (f" Teste de ruído: nenhuma de {surr['n_surrogates']} simulações com o mesmo espectro "
+                              f"reproduziu o pico (FAP < {surr['fap_limite_superior']:.1e}).")
+    if viz is not None and status == "candidata_nova":
+        justificativa += " Vizinhança: " + resumo_texto(viz)[1] + "."
     res.status, res.justificativa = status, justificativa
 
     pasta = str(gerar_relatorio(res, cfg)) if res.final is not None else None
@@ -184,8 +235,20 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
     indicadores = [{"serie": a.rotulo, **i.como_dict()} for a in res.por_setor + res.blocos for i in a.indicadores]
     indicadores += [{"serie": "geral", **i.como_dict()} for i in res.indicadores_gerais]
     resultados = res.como_dict()
-    if final is not None and final.periodo_adotado:
-        resultados["desenho"] = dados_para_desenho(res)
+    if desenho is not None:
+        resultados["desenho"] = desenho
+    if surr is not None:
+        resultados["surrogates"] = surr
+        indicadores.append({"serie": final.rotulo, "codigo": "teste_de_ruido",
+                            "nivel": "alto" if surr["excedentes"] > 0 else "informativo",
+                            "descricao": f"{surr['excedentes']} de {surr['n_surrogates']} simulações de ruído com o mesmo "
+                                         "espectro produziram pico igual ou maior que o observado",
+                            "valores": surr})
+    if viz is not None:
+        resultados["vizinhanca"] = viz
+        nivel, frase = resumo_texto(viz)
+        indicadores.append({"serie": "vizinhança", "codigo": "origem_do_sinal", "nivel": nivel, "descricao": frase,
+                            "valores": {"capazes": viz.get("capazes"), "n_na_abertura": viz.get("n_na_abertura")}})
     if conf is not None:
         resultados["confirmacao"] = conf.como_dict()
         nivel = {"confirmado": "informativo", "nao_confirmado": "alto"}.get(conf.veredicto, "medio")
@@ -196,6 +259,14 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
                                     "registros_alvo": cruz.registros_alvo, "registros_vizinhos": cruz.registros_vizinhos}
     banco.gravar_analise(tic, resumo, resultados, indicadores, cruz.consultas if cruz else [])
     return status
+
+
+def pico_a_pico(desenho: dict | None) -> float | None:
+    """Variação total observada na curva dobrada (máximo − mínimo das medianas por fase)."""
+    if not desenho:
+        return None
+    v = [x for x in desenho.get("dobrada", []) if x is not None]
+    return float(max(v) - min(v)) if len(v) >= 2 else None
 
 
 def dados_para_desenho(res: ResultadoAlvo, n_fase: int = 120, n_espectro: int = 240, n_tempo: int = 600) -> dict:

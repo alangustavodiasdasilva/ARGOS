@@ -157,7 +157,8 @@ def painel(porta: int = typer.Option(8765, envvar="PORT", help="Porta local"),
     controle = ControleVarredura(cfg)
     servidor = criar_servidor(cfg.diretorio_dados / "argos.db", porta, cfg.catalogos.servidores_vizier, controle)
     if varrer_ja:
-        controle.iniciar()
+        r = controle.iniciar()
+        typer.echo("Varredura iniciada." if r.get("ok") else f"A varredura NÃO foi iniciada: {r.get('erro')}")
     url = f"http://127.0.0.1:{porta}"
     typer.echo(f"Painel do ARGOS em {url} (Ctrl+C para fechar)")
     if abrir_navegador:

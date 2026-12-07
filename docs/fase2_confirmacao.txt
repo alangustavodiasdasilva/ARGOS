@@ -1,0 +1,22 @@
+== 1. Sinais reais ==
+AE UMa   -> CONFIRMADO | Gaia DR4 flag=VARIABLE classe=DSCT|SXPHE G=11.235676765441895 sep=0.3564523544611996
+    Gaia DR4 (G)   confirmado      n=76    p=0.0016638935108153079 rel=f P=0.0860163945778928 | pico em f (P = 0.086016 d), valor-p empírico 0.0017 com 600 janelas de controle
+    ZTF (zr)       confirmado      n=185   p=0.0016638935108153079 rel=f P=0.08601708137629735 | pico em f (P = 0.086017 d), valor-p empírico 0.0017 com 600 janelas de controle; mag mediana 11.36 < 12.5: possível saturação no ZTF
+CM Dra   -> CONFIRMADO | Gaia DR4 flag=VARIABLE classe=ECL G=11.51025104522705 sep=28.409432806427628
+    Gaia DR4 (G)   confirmado      n=65    p=0.0033277870216306157 rel=f/2 P=1.2663484776705423 | pico em f/2 (P = 1.266348 d), valor-p empírico 0.0033 com 600 janelas de controle
+    ZTF (zr)       inconclusivo    n=1038  p=0.24292845257903495 rel=f P=0.6346086570446019 | sem pico (p = 0.243); sensibilidade insuficiente para afirmar ausência (S/N esperado ≈ 4.6)
+RR Lyr   -> INDISPONIVEL | Gaia DR4 flag=VARIABLE classe=RR G=7.651801109313965 sep=3.921662682332521
+    Gaia DR4 (G)   indisponivel    n=0     p=None rel=None P=None | fonte Gaia mais próxima tem G = 7.651801109313965, incompatível com Tmag = 16.61050034
+    ZTF            indisponivel    n=0     p=None rel=None P=None | sem curva de luz ZTF na posição
+AU Mic   -> CONFIRMADO | Gaia DR4 flag=VARIABLE classe=SOLARLIKE G=7.885848522186279 sep=7.995247323772716
+    Gaia DR4 (G)   confirmado      n=78    p=0.0033277870216306157 rel=f P=4.866922007269888 | pico em f (P = 4.866922 d), valor-p empírico 0.0033 com 600 janelas de controle
+    ZTF            indisponivel    n=0     p=None rel=None P=None | fora da cobertura do ZTF (Dec < −28°)
+WASP-18  -> CONFIRMADO | Gaia DR4 flag=VARIABLE classe=EP G=9.185012817382812 sep=0.5702825010845918
+    Gaia DR4 (G)   confirmado      n=127   p=0.0033277870216306157 rel=f/2 P=1.8791417142234546 | pico em f/2 (P = 1.879142 d), valor-p empírico 0.0033 com 600 janelas de controle
+    ZTF            indisponivel    n=0     p=None rel=None P=None | fora da cobertura do ZTF (Dec < −28°)
+== 2. Falsos positivos: frequências aleatórias ==
+Controle Gaia DR4 (G)   n=325   falsas confirmações: 0/100
+AE UMa   Gaia DR4 (G)   n=76    falsas confirmações: 1/100
+AE UMa   ZTF (zr)       n=185   falsas confirmações: 3/100
+CM Dra   Gaia DR4 (G)   n=69    falsas confirmações: 2/100
+CM Dra   ZTF (zr)       n=1038  falsas confirmações: 4/100
