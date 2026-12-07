@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARGOS — Observatório</title>
+<!-- Urbanist (licença aberta OFL): a mesma família tipográfica das referências. Sem internet, o painel usa Segoe UI. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo: #070a0b; --texto: #eef1ef; --suave: rgba(238,241,239,.62); --fraco: rgba(238,241,239,.38);
+    --vidro: rgba(150,165,160,.13); --vidro2: rgba(150,165,160,.09); --borda: rgba(255,255,255,.10);
+    --alerta: #ff5a4f; --achado: #ffc46b; --ok: #9fe3c4;
+    /* situações: quase monocromático; só o achado e os problemas têm cor */
+    --candidata_nova: var(--achado); --conhecida: #dfe7e4; --contaminada: var(--alerta); --duvidosa: #ff9d7a;
+    --artefato: var(--alerta); --sem_deteccao: rgba(238,241,239,.38);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); overflow: hidden;
+    font: 300 14px/1.45 "Urbanist", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: .01em; }
+  button { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  #ceu { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; touch-action: none;
+    background: radial-gradient(120% 90% at 50% 45%, #121a1a 0%, #0a0f10 55%, #050708 100%); }
+  #ceu.arrastando { cursor: grabbing; }
+  #atlas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: none; background: #000; }
+  body.atlas-ok #atlas { display: block; } body.atlas-ok #ceu { display: none; }
+  #fundos { display: none; gap: 2px; padding: 4px; border-radius: 99px; }
+  body.atlas-ok #fundos { display: flex; }
+  #fundos button { border: 0; background: transparent; border-radius: 99px; padding: 7px 12px; cursor: pointer; font-size: 12px; color: var(--suave); }
+  #fundos button.ativo { background: var(--texto); color: #0b0f0f; }
+  .vidro { background: var(--vidro); border: 1px solid var(--borda); border-radius: 26px;
+    backdrop-filter: blur(22px) saturate(125%); -webkit-backdrop-filter: blur(22px) saturate(125%);
+    box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+  .rot { font-size: 11px; color: var(--fraco); letter-spacing: .04em; }
+  h2 { margin: 0; font-size: 15px; font-weight: 400; }
+  /* topo */
+  #marca { position: fixed; top: 22px; left: 26px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+  #marca svg { width: 30px; height: 30px; }
+  #marca b { font-weight: 300; font-size: 20px; letter-spacing: .34em; }
+  #topo { position: fixed; top: 20px; right: 24px; display: flex; gap: 10px; align-items: center; }
+  .pilula { display: flex; align-items: center; gap: 9px; padding: 9px 16px; border-radius: 99px; font-size: 13px; }
+  .redondo { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; font-size: 18px; line-height: 1; }
+  .redondo:hover, .aba:hover { background: rgba(190,205,200,.22); }
+  .redondo.ativo { background: var(--texto); color: #0b0f0f; }
+  .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--fraco); }
+  .ponto.ativo { background: var(--ok); animation: pulsar 2s infinite; }
+  @keyframes pulsar { 0% { box-shadow: 0 0 0 0 rgba(159,227,196,.55); } 70% { box-shadow: 0 0 0 9px rgba(159,227,196,0); } 100% { box-shadow: 0 0 0 0 rgba(159,227,196,0); } }
+  /* coluna esquerda */
+  #esq { position: fixed; left: 24px; top: 84px; width: 330px; display: grid; gap: 14px; }
+  .cartao { padding: 18px 20px; }
+  .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .grande { font-size: 30px; font-weight: 200; line-height: 1.1; margin-top: 6px; letter-spacing: 0; }
+  .grande small { font-size: 30px; color: var(--fraco); font-weight: 200; }
+  .medidor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 16px 0 10px; }
+  .medidor i { height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); }
+  .medidor i.feita { background: var(--texto); }
+  .medidor i.ativa { background: var(--ok); animation: respirar 1.5s ease-in-out infinite; }
+  @keyframes respirar { 50% { opacity: .35; } }
+  .etapa { font-size: 13px; }
+  .detalhe { color: var(--suave); font-size: 12.5px; margin-top: 4px; min-height: 36px; }
+  #campo { width: 100%; display: block; margin-top: 10px; }
+  /* navegação inferior */
+  #nav { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 99px; max-width: calc(100vw - 30px); overflow-x: auto; scrollbar-width: none; }
+  #nav::-webkit-scrollbar { display: none; }
+  .aba { border: 0; background: transparent; border-radius: 99px; padding: 9px 15px; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; color: var(--suave); }
+  .aba i { width: 7px; height: 7px; border-radius: 50%; background: var(--cor, var(--fraco)); }
+  .aba b { font-weight: 400; color: var(--texto); }
+  .aba.ativa { background: var(--texto); color: #0b0f0f; }
+  .aba.ativa b { color: #0b0f0f; }
+  /* linha do tempo */
+  #tempo { position: fixed; left: 378px; right: 24px; bottom: 84px; height: 96px; padding: 12px 18px; border-radius: 22px; }
+  #tempo svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  /* relatório da estrela */
+  #rel { position: fixed; top: 84px; right: 24px; bottom: 196px; width: min(420px, calc(100vw - 48px)); overflow-y: auto; padding: 18px 20px 22px;
+    transform: translateX(calc(100% + 40px)); transition: transform .28s cubic-bezier(.2,.8,.2,1); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+  body.rel-aberto #rel { transform: none; }
+  .bloco { background: var(--vidro2); border: 1px solid rgba(255,255,255,.06); border-radius: 18px; padding: 14px 16px; margin-top: 10px; }
+  .bloco h3 { margin: 0 0 8px; font-size: 14px; font-weight: 400; display: flex; justify-content: space-between; }
+  .kv { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; font-size: 13px; }
+  .kv span:first-child { color: var(--fraco); white-space: nowrap; }
+  .kv span:last-child { text-align: right; }
+  .sinal { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; }
+  .sinal .valor { font-size: 40px; font-weight: 200; line-height: 1; white-space: nowrap; }
+  .sinal .valor small { font-size: 40px; color: var(--fraco); }
+  .tracos { width: 100%; height: 26px; display: block; }
+  .texto-situ { font-size: 12.5px; color: var(--suave); margin-top: 8px; }
+  .linha { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 6px 0; font-size: 13px; border-top: 1px solid rgba(255,255,255,.06); }
+  .linha:first-of-type { border-top: 0; }
+  .linha .sub { color: var(--fraco); font-size: 12px; }
+  .etq { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 99px; font-size: 12px; border: 1px solid color-mix(in srgb, var(--cor) 45%, transparent); color: var(--cor); }
+  #rel img { width: 100%; border-radius: 12px; margin-top: 8px; background: #fff; }
+  .chave { border: 1px solid var(--borda); background: transparent; border-radius: 99px; padding: 6px 13px; cursor: pointer; font-size: 12px; color: var(--suave); }
+  /* lista */
+  #lista { position: fixed; left: 378px; right: 24px; top: 84px; bottom: 196px; padding: 16px 18px; overflow: auto; display: none; }
+  body.lista-aberta #lista { display: block; }
+  body.lista-aberta.rel-aberto #lista { right: 460px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; color: var(--fraco); font-weight: 300; font-size: 11px; padding: 6px 10px; white-space: nowrap; }
+  td { padding: 8px 10px; border-top: 1px solid rgba(255,255,255,.06); vertical-align: top; font-size: 13px; }
+  tbody tr { cursor: pointer; } tbody tr:hover { background: rgba(255,255,255,.05); }
+  td.just { color: var(--suave); font-size: 12px; max-width: 460px; }
+  #legenda { position: fixed; left: 30px; bottom: 88px; font-size: 11px; color: var(--fraco); width: 320px; line-height: 1.4; pointer-events: none; }
+  :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .ponto.ativo, .medidor i.ativa, .alvo-pulso { animation: none !important; } #rel { transition: none; } }
+  .acao { border: 0; border-radius: 99px; padding: 10px 18px; cursor: pointer; background: var(--texto); color: #0b0f0f; font-weight: 400; font-size: 13.5px; margin-top: 12px; width: 100%; }
+  .acao:hover { background: #fff; } .acao:disabled { opacity: .55; cursor: default; }
+  .acao.pausar { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+  .aviso-erro { color: var(--alerta); font-size: 12.5px; margin-top: 8px; }
+  /* Telas estreitas (inclui o painel lateral do editor): o céu fica no topo, sempre visível;
+     os cartões vêm abaixo, em fluxo normal; o relatório abre por cima da tela inteira. */
+  @media (max-width: 1100px) {
+    html, body { overflow: auto; height: auto; }
+    #ceu, #atlas { position: relative; inset: auto; width: 100%; height: 58vh; min-height: 320px; }
+    #ceu { display: block; }
+    #marca, #topo { position: absolute; }
+    #topo { flex-wrap: wrap; justify-content: flex-end; max-width: 62vw; }
+    #esq { position: static; width: auto; margin: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    #campo { max-width: 300px; margin-left: auto; margin-right: auto; }
+    #tempo, #lista { position: static; margin: 14px; } #tempo { height: 110px; }
+    #lista { max-height: 70vh; } body.lista-aberta.rel-aberto #lista { right: auto; }
+    #legenda { position: static; width: auto; margin: 0 20px 14px; }
+    #nav { position: sticky; bottom: 12px; left: auto; transform: none; margin: 14px; z-index: 5; flex-wrap: wrap; justify-content: center; border-radius: 26px; overflow: visible; background: rgba(28,35,34,.92); }
+    #rel { position: fixed; inset: 0; width: auto; border-radius: 0; z-index: 20; transform: none; display: none; background: rgba(12,17,17,.94); padding: 20px 18px 40px; }
+    body.rel-aberto #rel { display: block; } body.rel-aberto { overflow: hidden; }
+  }
+</style>
+</head>
+<body>
+<!-- Atlas real do céu: Aladin Lite v3 (CDS Strasbourg, LGPL-3.0). O SVG abaixo é a reserva sem internet/WebGL2. -->
+<div id="atlas" aria-label="Atlas interativo do céu com imagens reais (Aladin Lite)"></div>
+<svg id="ceu" role="img" aria-label="Mapa do céu em projeção de Mollweide, coordenadas equatoriais"></svg>
+
+<div id="marca">
+  <svg viewBox="0 0 30 30" fill="none" stroke="#eef1ef" stroke-width="2" stroke-linecap="round"><path d="M5 20 13 8M10 23 20 8M16 24 25 11M22 24l3-4"/></svg>
+  <b>ARGOS</b>
+</div>
+<div id="topo">
+  <div class="vidro pilula"><span class="ponto" id="ponto"></span><span id="estado">conectando…</span></div>
+  <div class="vidro" id="fundos" role="group" aria-label="Imagem de fundo do céu">
+    <button data-s="P/Mellinger/color" title="Mosaico óptico do céu inteiro (Mellinger)">Via Láctea</button>
+    <button data-s="P/DSS2/color" title="Fotografias ópticas do Digitized Sky Survey 2">Óptico</button>
+    <button data-s="CDS/P/TESS/2yr" title="O céu como o satélite TESS o vê">TESS</button>
+  </div>
+  <button class="vidro redondo" id="b-mais" title="Aproximar" aria-label="Aproximar o mapa">+</button>
+  <button class="vidro redondo" id="b-menos" title="Afastar" aria-label="Afastar o mapa">−</button>
+  <button class="vidro redondo" id="b-centro" title="Ver o céu inteiro" aria-label="Ver o céu inteiro">◎</button>
+  <button class="vidro redondo" id="b-lista" title="Lista de estrelas" aria-label="Abrir a lista de estrelas">≡</button>
+</div>
+
+<div id="esq">
+  <section class="vidro cartao" aria-live="polite">
+    <div class="cab"><h2>Ao vivo</h2><span class="rot num" id="vivo-tempo"></span></div>
+    <div class="grande num" id="vivo-alvo">—</div>
+    <div class="rot" id="vivo-sub"></div>
+    <div class="medidor" id="medidor"></div>
+    <div class="etapa" id="vivo-etapa"></div>
+    <div class="detalhe" id="vivo-detalhe"></div>
+    <button class="acao" id="b-varrer">Iniciar varredura</button>
+    <div class="aviso-erro" id="varrer-erro" role="alert"></div>
+  </section>
+  <section class="vidro cartao">
+    <div class="cab"><h2>Campo atual</h2><span class="rot num" id="campo-coord"></span></div>
+    <svg id="campo" viewBox="0 0 300 220" role="img" aria-label="Estrelas do campo mais recente"></svg>
+    <div class="rot" id="legcampo"></div>
+  </section>
+</div>
+
+<section class="vidro" id="lista" aria-label="Lista de estrelas analisadas">
+  <table>
+    <thead><tr><th>Estrela</th><th>Situação</th><th>Tmag</th><th>Período (d)</th><th>Amplitude</th><th>S/N</th><th>2ª fonte</th><th>Por quê</th></tr></thead>
+    <tbody id="linhas"></tbody>
+  </table>
+  <div class="rot" id="vazio" style="padding:20px 10px"></div>
+</section>
+
+<section class="vidro" id="tempo" aria-label="Linha do tempo das análises"><svg id="tl"></svg></section>
+<aside class="vidro" id="rel" aria-label="Relatório da estrela"></aside>
+<nav class="vidro" id="nav" aria-label="Filtrar por situação"></nav>
+<div id="legenda"></div>
+
+<script>
+const STATUS = { candidata_nova: "Candidata nova", conhecida: "Variável conhecida", contaminada: "Possível contaminação",
+  duvidosa: "Duvidosa", artefato: "Artefato", sem_deteccao: "Sem sinal" };
+const ORDEM = ["candidata_nova", "conhecida", "contaminada", "duvidosa", "artefato", "sem_deteccao"];
+const ETAPAS = ["Baixar dados do TESS", "Limpar e procurar períodos", "Consultar catálogos", "Confirmar em outro instrumento", "Decidir e gravar"];
+const CONF = { confirmado: "confirmado", nao_confirmado: "não confirmado", inconclusivo: "inconclusivo", indisponivel: "indisponível" };
+const cor = s => `var(--${STATUS[s] ? s : "sem_deteccao"})`;
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const svg = (tag, attrs = {}, txt) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; return e; };
+const el = (tag, attrs = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const f of filhos) if (f != null) e.append(f);
+  return e;
+};
+const fmt = (v, casas) => v == null ? "—" : Number(v).toFixed(casas);
+const fmtAmp = a => a == null ? "—" : a >= 0.001 ? (a * 100).toFixed(2) + " %" : (a * 1e6).toFixed(0) + " ppm";
+/* número grande com as casas decimais mais apagadas, como "73.3" da referência */
+function numeroGrande(valor, casas, unidade) {
+  const s = Number(valor).toFixed(casas), [i, d] = s.split(".");
+  const e = el("span", { class: "num" }, i); if (d) e.append(el("small", { text: "," + d })); if (unidade) e.append(el("span", { class: "rot", text: " " + unidade }));
+  return e;
+}
+let filtro = null, dados = [], resumo = null, fundo = null, selecionada = null, desvioRelogio = 0;
+
+/* ---------- projeção e mapa ---------- */
+function mollweide(raGraus, decGraus) {
+  const lon = ((raGraus + 180) % 360 + 360) % 360 - 180;
+  const lam = -lon * Math.PI / 180, phi = decGraus * Math.PI / 180;   // RA cresce para a esquerda, como no céu
+  let t = phi;
+  for (let i = 0; i < 12; i++) t -= (2 * t + Math.sin(2 * t) - Math.PI * Math.sin(phi)) / (2 + 2 * Math.cos(2 * t) || 1e-9);
+  return [450 + 420 * (lam / Math.PI) * Math.cos(t), 230 - 210 * Math.sin(t)];
+}
+function caminho(pontos) {
+  let d = "", ant = null;
+  for (const [ra, dec] of pontos) { const [x, y] = mollweide(ra, dec); d += (ant === null || Math.abs(x - ant) > 200 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1); ant = x; }
+  return d;
+}
+const corEstrela = bv => bv == null ? "#e9eeec" : bv < 0 ? "#cfdcf5" : bv < .3 ? "#e3ebf7" : bv < .6 ? "#f6f4ec" : bv < 1 ? "#f7e7c6" : bv < 1.4 ? "#f3d2a6" : "#eebf93";
+let vista = { x: 450, y: 230, zoom: 1 }, camFundo = null, camMarcas = null;
+function aplicarVista() {
+  const s = $("ceu"), razao = (s.clientWidth || innerWidth) / (s.clientHeight || innerHeight);
+  let h = 520 / vista.zoom, w = h * razao;
+  if (w < 960 / vista.zoom) { w = 960 / vista.zoom; h = w / razao; }
+  s.setAttribute("viewBox", `${vista.x - w / 2} ${vista.y - h / 2} ${w} ${h}`);
+}
+function construirFundo() {
+  const g = svg("g"), defs = svg("defs");
+  const clip = svg("clipPath", { id: "disco" }); clip.append(svg("ellipse", { cx: 450, cy: 230, rx: 420, ry: 210 }));
+  const borrar = svg("filter", { id: "borrao", x: "-20%", y: "-20%", width: "140%", height: "140%" }); borrar.append(svg("feGaussianBlur", { stdDeviation: 10 }));
+  const grad = svg("radialGradient", { id: "gdisco", cx: "50%", cy: "50%", r: "75%" });
+  grad.append(svg("stop", { offset: "0%", "stop-color": "#0f1616" }), svg("stop", { offset: "100%", "stop-color": "#070a0b" }));
+  defs.append(clip, borrar, grad); g.append(defs);
+  g.append(svg("ellipse", { cx: 450, cy: 230, rx: 420, ry: 210, fill: "url(#gdisco)" }));
+  const dentro = svg("g", { "clip-path": "url(#disco)" }); g.append(dentro);
+  const grade = d => svg("path", { d, fill: "none", stroke: "rgba(255,255,255,.055)", "stroke-width": .6 });
+  for (let d = -60; d <= 60; d += 30) dentro.append(grade(caminho(Array.from({ length: 121 }, (_, i) => [180.001 + i * 2.99998, d]))));
+  for (let r = 0; r < 360; r += 30) dentro.append(grade(caminho(Array.from({ length: 61 }, (_, i) => [r === 180 ? 180.001 : r, -90 + i * 3]))));
+  if (fundo) {
+    const via = caminho(fundo.galactico);
+    dentro.append(svg("path", { d: via, fill: "none", stroke: "#9fb3ad", "stroke-opacity": .13, "stroke-width": 52, filter: "url(#borrao)" }));
+    dentro.append(svg("path", { d: via, fill: "none", stroke: "#d5e2dd", "stroke-opacity": .10, "stroke-width": 17, filter: "url(#borrao)" }));
+    dentro.append(svg("path", { d: caminho(fundo.ecliptica), fill: "none", stroke: "#eef1ef", "stroke-opacity": .16, "stroke-width": .6, "stroke-dasharray": "1.5 4" }));
+    for (const [ra, dec, v, bv] of fundo.estrelas) {
+      const [x, y] = mollweide(ra, dec);
+      dentro.append(svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: Math.max(.4, 2.3 - .37 * (v + 1.5)).toFixed(2), fill: corEstrela(bv), "fill-opacity": Math.min(1, 1.2 - .16 * v).toFixed(2) }));
+    }
+    const [cx, cy] = mollweide(...fundo.centro_galactico);
+    dentro.append(svg("text", { x: cx, y: cy + 24, fill: "rgba(238,241,239,.35)", "font-size": 8, "text-anchor": "middle", "letter-spacing": ".14em" }, "CENTRO DA GALÁXIA"));
+  }
+  g.append(svg("ellipse", { cx: 450, cy: 230, rx: 420, ry: 210, fill: "none", stroke: "rgba(255,255,255,.14)", "stroke-width": .8 }));
+  for (let h = 0; h < 24; h += 3) { const [x, y] = mollweide(h * 15 === 180 ? 180.001 : h * 15, 0); g.append(svg("text", { x, y: y + 10, fill: "rgba(238,241,239,.3)", "font-size": 7.5, "text-anchor": "middle" }, h + "h")); }
+  for (const d of [-60, -30, 30, 60]) { const [x, y] = mollweide(0, d); g.append(svg("text", { x: x + 3, y: y - 2.5, fill: "rgba(238,241,239,.3)", "font-size": 7.5 }, (d > 0 ? "+" : "−") + Math.abs(d) + "°")); }
+  return g;
+}
+function desenharCeu() {
+  const s = $("ceu");
+  if (!camFundo) { camFundo = construirFundo(); }
+  const g = svg("g"), z = Math.sqrt(vista.zoom);
+  for (const r of (resumo?.regioes || [])) {
+    const [x, y] = mollweide(r.ra, r.dec);
+    const anel = svg("circle", { cx: x, cy: y, r: 7 / z, fill: "none", stroke: "#eef1ef", "stroke-opacity": r.pendentes ? .7 : .28, "stroke-width": .7 / z, "stroke-dasharray": r.pendentes ? "" : `${2 / z} ${2 / z}` });
+    anel.append(svg("title", {}, `Campo ${r.id}: RA ${r.ra.toFixed(2)}°, Dec ${r.dec.toFixed(2)}° — ${r.n_alvos ?? 0} estrelas`)); g.append(anel);
+  }
+  const visiveis = dados.filter(a => a.ra != null && (!filtro || a.status === filtro)).sort((a, b) => ORDEM.indexOf(b.status) - ORDEM.indexOf(a.status));
+  for (const a of visiveis) {
+    const [x, y] = mollweide(a.ra, a.dec), achado = a.status === "candidata_nova", sel = selecionada === a.id;
+    if (achado || sel) g.append(svg("circle", { cx: x, cy: y, r: (sel ? 11 : 8) / z, fill: cor(a.status), "fill-opacity": .16, class: "alvo-pulso" }));
+    const c = svg("circle", { cx: x, cy: y, r: (achado ? 3.6 : a.status === "sem_deteccao" ? 1.8 : 2.8) / z, fill: cor(a.status), stroke: sel ? "#fff" : "#070a0b", "stroke-width": (sel ? 1.1 : .6) / z, style: "cursor:pointer" });
+    c.append(svg("title", {}, `TIC ${a.tic} — ${STATUS[a.status] || a.status}`));
+    c.addEventListener("click", e => { e.stopPropagation(); abrir(a.id); }); g.append(c);
+  }
+  const p = resumo?.progresso;
+  if (p && p.tic > 0 && p.ra != null) {   // retículo sobre a estrela em análise
+    const [x, y] = mollweide(p.ra, p.dec), r = 12 / z, w = .8 / z;
+    g.append(svg("circle", { cx: x, cy: y, r, fill: "none", stroke: "var(--ok)", "stroke-width": w }));
+    g.append(svg("path", { d: `M${x - r * 1.7} ${y}H${x - r * .5}M${x + r * .5} ${y}H${x + r * 1.7}M${x} ${y - r * 1.7}V${y - r * .5}M${x} ${y + r * .5}V${y + r * 1.7}`, stroke: "var(--ok)", "stroke-width": w }));
+  }
+  if (camMarcas) camMarcas.remove(); camMarcas = g;
+  if (!camFundo.isConnected) s.append(camFundo);
+  s.append(g);
+  $("legenda").textContent = fundo && fundo.estrelas.length
+    ? `${fundo.estrelas.length} estrelas reais até V = ${fundo.vmag_max} (${fundo.fonte_estrelas}). Faixa clara: plano da Via Láctea. Pontilhado: eclíptica. Arraste para mover, role para aproximar.`
+    : "Fundo de estrelas indisponível (a consulta ao catálogo falhou); grade e posições continuam corretas.";
+}
+/* arrastar e aproximar */
+(() => {
+  const s = $("ceu"); let arr = null;
+  const escala = () => { const vb = s.viewBox.baseVal; return vb.width / s.clientWidth; };
+  s.addEventListener("pointerdown", e => { arr = { x: e.clientX, y: e.clientY, vx: vista.x, vy: vista.y }; s.setPointerCapture(e.pointerId); s.classList.add("arrastando"); });
+  s.addEventListener("pointermove", e => { if (!arr) return; const k = escala(); vista.x = arr.vx - (e.clientX - arr.x) * k; vista.y = arr.vy - (e.clientY - arr.y) * k; limitar(); aplicarVista(); });
+  const soltar = () => { arr = null; s.classList.remove("arrastando"); };
+  s.addEventListener("pointerup", soltar); s.addEventListener("pointercancel", soltar);
+  s.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : .8); }, { passive: false });
+  addEventListener("resize", aplicarVista);
+})();
+function limitar() { vista.x = Math.max(30, Math.min(870, vista.x)); vista.y = Math.max(20, Math.min(440, vista.y)); }
+function zoom(f) {
+  if (aladin) { const fov = Math.max(0.02, Math.min(360, fovAtual() / f)); aladin.setFoV(fov); fundoPorZoom(fov); return; }
+  vista.zoom = Math.max(1, Math.min(10, vista.zoom * f)); if (vista.zoom === 1) { vista.x = 450; vista.y = 230; } aplicarVista(); if (resumo) desenharCeu();
+}
+$("b-mais").onclick = () => zoom(1.6); $("b-menos").onclick = () => zoom(1 / 1.6);
+$("b-centro").onclick = () => { if (irPara(0, 0, 300)) return; vista = { x: 450, y: 230, zoom: 1 }; aplicarVista(); if (resumo) desenharCeu(); };
+$("b-lista").onclick = () => { document.body.classList.toggle("lista-aberta"); $("b-lista").classList.toggle("ativo"); };
+
+/* ---------- atlas real (Aladin Lite) ---------- */
+const HEX = { candidata_nova: "#ffc46b", conhecida: "#e6edea", contaminada: "#ff5a4f", duvidosa: "#ff9d7a", artefato: "#ff5a4f", sem_deteccao: "#8f9996" };
+let aladin = null, camadas = {}, anelCampos = null, anelAlvo = null, assinaturaAtlas = "", fundoManual = false;
+function marcarFundo(id) { document.querySelectorAll("#fundos button").forEach(b => b.classList.toggle("ativo", b.dataset.s === id)); }
+function iniciarAtlas() {
+  if (!window.A || !A.init) return;
+  A.init.then(() => {
+    aladin = A.aladin("#atlas", { survey: "P/Mellinger/color", projection: "MOL", fov: 300, target: "0 +0", cooFrame: "ICRS",
+      showCooGrid: false, showReticle: false, showFullscreenControl: false, showLayersControl: false, showZoomControl: false,
+      showGotoControl: false, showShareControl: false, showSettingsControl: false, showProjectionControl: false,
+      showCooGridControl: false, showSimbadPointerControl: false, showFrame: false, showFov: false, showCooLocation: false,
+      showStatusBar: false, showContextMenu: false });
+    for (const s of ORDEM.slice().reverse()) {     // candidatas por último = desenhadas por cima
+      camadas[s] = A.catalog({ name: STATUS[s], shape: "circle", color: HEX[s], sourceSize: s === "candidata_nova" ? 18 : s === "sem_deteccao" ? 9 : 14,
+        onClick: src => abrir(src.data.id) });
+      aladin.addCatalog(camadas[s]);
+    }
+    anelCampos = A.graphicOverlay({ color: "#e6edea", lineWidth: 1 }); aladin.addOverlay(anelCampos);
+    anelAlvo = A.graphicOverlay({ color: "#9fe3c4", lineWidth: 2 }); aladin.addOverlay(anelAlvo);
+    document.body.classList.add("atlas-ok"); marcarFundo("P/Mellinger/color");
+    document.querySelectorAll("#fundos button").forEach(b => b.onclick = () => { fundoManual = true; aladin.setBaseImageLayer(b.dataset.s); marcarFundo(b.dataset.s); });
+    if (resumo) desenharAtlas();
+  }).catch(e => console.warn("Aladin Lite indisponível; usando o mapa de reserva.", e));
+}
+/* Fundo automático: mosaico da Via Láctea no céu inteiro; fotografias DSS2 ao aproximar. */
+function fundoPorZoom(fov) {
+  if (!aladin || fundoManual) return;
+  const id = fov < 25 ? "P/DSS2/color" : "P/Mellinger/color";
+  if (fundoPorZoom.atual !== id) { fundoPorZoom.atual = id; aladin.setBaseImageLayer(id); marcarFundo(id); }
+}
+function fovAtual() { const f = aladin.getFov(); return Array.isArray(f) ? f[0] : f; }
+function irPara(ra, dec, fov) {
+  if (!aladin) return false;
+  aladin.gotoRaDec(ra, dec); aladin.setFoV(fov); fundoPorZoom(fov); return true;
+}
+function desenharAtlas() {
+  if (!aladin) return;
+  const visiveis = dados.filter(a => a.ra != null && (!filtro || a.status === filtro)), p = resumo.progresso;
+  const assinatura = JSON.stringify([filtro, visiveis.map(a => [a.id, a.status]), (resumo.regioes || []).map(r => [r.id, r.pendentes]), p && p.tic]);
+  if (assinatura === assinaturaAtlas) return;     // só redesenha quando algo mudou
+  assinaturaAtlas = assinatura;
+  for (const s of ORDEM) {
+    camadas[s].removeAll();
+    camadas[s].addSources(visiveis.filter(a => a.status === s).map(a => A.source(a.ra, a.dec, { id: a.id, tic: a.tic, name: `TIC ${a.tic}` })));
+  }
+  anelCampos.removeAll();
+  for (const r of (resumo.regioes || [])) anelCampos.add(A.circle(r.ra, r.dec, r.raio_graus));   // raio verdadeiro do campo
+  anelAlvo.removeAll();
+  if (p && p.tic > 0 && p.ra != null) anelAlvo.add(A.circle(p.ra, p.dec, 0.01));                 // 36″ em torno da estrela em análise
+  $("legenda").textContent = "Imagens reais do céu via Aladin Lite (CDS, código aberto). Círculos finos: campos varridos, no tamanho verdadeiro. Clique num ponto para abrir o relatório; clique em “Campo atual” para ir até ele.";
+}
+
+/* ---------- campo atual (como o "live webcam" da referência) ---------- */
+function desenharCampo() {
+  const s = $("campo"), regs = resumo?.regioes || [], r = regs.length ? regs[regs.length - 1] : null;
+  s.replaceChildren();
+  const cx = 150, cy = 110, R = 96;
+  for (const f of [1, 2 / 3, 1 / 3]) s.append(svg("circle", { cx, cy, r: R * f, fill: f === 1 ? "rgba(0,0,0,.28)" : "none", stroke: "rgba(255,255,255,.10)", "stroke-width": .8 }));
+  for (let a = 0; a < 360; a += 10) { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180), l = a % 90 === 0 ? 9 : 4; s.append(svg("path", { d: `M${cx + c * (R + 3)} ${cy + sn * (R + 3)}L${cx + c * (R + 3 + l)} ${cy + sn * (R + 3 + l)}`, stroke: "rgba(255,255,255,.28)", "stroke-width": .8 })); }
+  if (!r) { $("campo-coord").textContent = ""; $("legcampo").textContent = "Nenhum campo varrido ainda."; return; }
+  const cosd = Math.cos(r.dec * Math.PI / 180), esc = R / r.raio_graus, p = resumo.progresso; let n = 0;
+  for (const a of dados) {
+    if (a.ra == null) continue;
+    let dra = a.ra - r.ra; if (dra > 180) dra -= 360; if (dra < -180) dra += 360;
+    const dx = -dra * cosd, dy = a.dec - r.dec;
+    if (Math.hypot(dx, dy) > r.raio_graus * 1.02) continue; n++;
+    const c = svg("circle", { cx: cx + dx * esc, cy: cy - dy * esc, r: Math.max(2, 6.5 - .5 * ((a.tmag ?? 12) - 7)), fill: cor(a.status), stroke: selecionada === a.id ? "#fff" : "none", style: "cursor:pointer" });
+    c.append(svg("title", {}, `TIC ${a.tic} · Tmag ${fmt(a.tmag, 2)} · ${STATUS[a.status] || a.status}`)); c.addEventListener("click", () => abrir(a.id)); s.append(c);
+  }
+  if (p && p.tic > 0 && p.ra != null) {
+    let dra = p.ra - r.ra; if (dra > 180) dra -= 360; if (dra < -180) dra += 360;
+    const x = cx - dra * cosd * esc, y = cy - (p.dec - r.dec) * esc;
+    if (Math.hypot(x - cx, y - cy) <= R * 1.02) { s.append(svg("circle", { cx: x, cy: y, r: 9, fill: "none", stroke: "var(--ok)", "stroke-width": 1 })); s.append(svg("path", { d: `M${x - 15} ${y}H${x - 5}M${x + 5} ${y}H${x + 15}M${x} ${y - 15}V${y - 5}M${x} ${y + 5}V${y + 15}`, stroke: "var(--ok)", "stroke-width": 1 })); }
+  }
+  s.append(svg("text", { x: cx, y: cy - R + 13, fill: "rgba(238,241,239,.4)", "font-size": 9, "text-anchor": "middle" }, "N"));
+  s.append(svg("text", { x: cx - R + 9, y: cy + 3, fill: "rgba(238,241,239,.4)", "font-size": 9, "text-anchor": "middle" }, "L"));
+  $("campo-coord").textContent = `RA ${r.ra.toFixed(2)}° · Dec ${r.dec >= 0 ? "+" : ""}${r.dec.toFixed(2)}°`;
+  $("legcampo").textContent = `Campo ${r.id} · ${(2 * r.raio_graus * 60).toFixed(0)}′ de diâmetro · ${r.n_alvos ?? 0} estrelas, ${n} analisadas, ${r.pendentes} na fila`;
+}
+
+/* ---------- ao vivo ---------- */
+function desenharVivo() {
+  const p = resumo.progresso;
+  if (resumo.agora) desvioRelogio = Date.now() - new Date(resumo.agora).getTime();
+  $("medidor").replaceChildren(...ETAPAS.map((_, i) => el("i", { class: !p ? "" : i + 1 < p.etapa ? "feita" : i + 1 === p.etapa ? "ativa" : "" })));
+  if (p && p.tic > 0) {
+    $("vivo-alvo").textContent = `TIC ${p.tic}`;
+    $("vivo-sub").textContent = `Tmag ${fmt(p.tmag, 2)} · RA ${fmt(p.ra, 3)}° · Dec ${fmt(p.dec, 3)}°`;
+    $("vivo-etapa").textContent = `Etapa ${p.etapa} de 5 · ${ETAPAS[p.etapa - 1] || ""}`;
+    $("vivo-detalhe").textContent = p.detalhe.charAt(0).toUpperCase() + p.detalhe.slice(1) + "…";
+  } else if (p) {
+    $("vivo-alvo").textContent = "Próximo campo"; $("vivo-sub").textContent = "sorteio reprodutível, uniforme na esfera";
+    $("vivo-etapa").textContent = "Escolhendo onde olhar"; $("vivo-detalhe").textContent = p.detalhe.charAt(0).toUpperCase() + p.detalhe.slice(1) + "…";
+  } else {
+    const f = resumo.fila || {};
+    $("vivo-alvo").textContent = varredura.rodando ? "Iniciando…" : "Parado"; $("vivo-sub").textContent = (f.pendente || 0) ? `${f.pendente} estrela(s) na fila` : "fila vazia";
+    $("vivo-etapa").textContent = ""; $("vivo-tempo").textContent = "";
+    $("vivo-detalhe").textContent = varredura.rodando ? "Preparando a varredura…" : "O sistema escolhe sozinho onde olhar, baixa os dados e analisa estrela por estrela.";
+  }
+  desenharBotao();
+  const ativo = !!p; $("ponto").classList.toggle("ativo", ativo);
+  const st = resumo.status || {}, total = Object.values(st).reduce((a, b) => a + b, 0);
+  $("estado").textContent = ativo ? `varrendo · ${total} estrelas analisadas` : `parado · ${total} estrelas analisadas`;
+}
+setInterval(() => {
+  const p = resumo && resumo.progresso; if (!p) return;
+  const s = Math.max(0, Math.round((Date.now() - desvioRelogio - new Date(p.iniciado_em).getTime()) / 1000));
+  $("vivo-tempo").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}, 1000);
+
+/* ---------- ligar e pausar a varredura ---------- */
+let varredura = { rodando: false, parando: false, erro: null };
+function desenharBotao() {
+  const b = $("b-varrer"), externa = !varredura.rodando && resumo && resumo.progresso;
+  b.className = "acao" + (varredura.rodando ? " pausar" : "");
+  b.disabled = varredura.parando || !!externa;
+  b.textContent = varredura.parando ? "Pausando: terminando a estrela atual…" : varredura.rodando ? "Pausar varredura"
+    : externa ? "Varredura rodando em outro terminal" : "Iniciar varredura";
+  if (varredura.erro) $("varrer-erro").textContent = `A varredura parou com erro: ${varredura.erro}`;
+}
+$("b-varrer").onclick = async () => {
+  $("varrer-erro").textContent = "";
+  try {
+    const r = await (await fetch(`/api/varredura/${varredura.rodando ? "pausar" : "iniciar"}`, { method: "POST" })).json();
+    varredura = r; if (r.ok === false) $("varrer-erro").textContent = r.erro;
+  } catch (e) { $("varrer-erro").textContent = "Não foi possível falar com o painel: " + e.message; }
+  desenharBotao(); atualizar();
+};
+
+/* ---------- navegação (pílula) ---------- */
+function desenharNav() {
+  const st = resumo.status || {}, total = Object.values(st).reduce((a, b) => a + b, 0);
+  const aba = (s, nome, n) => el("button", { class: "aba" + (filtro === s ? " ativa" : ""), style: s ? `--cor:${cor(s)}` : "", onclick: () => { filtro = s; desenharNav(); desenharCeu(); desenharAtlas(); desenharCampo(); desenharLista(); } },
+    s ? el("i") : null, nome, el("b", { class: "num", text: n }));
+  $("nav").replaceChildren(aba(null, "Todas", total), ...ORDEM.map(s => aba(s, STATUS[s], st[s] || 0)));
+}
+
+/* ---------- linha do tempo ---------- */
+function desenharTempo() {
+  const s = $("tl"), W = s.clientWidth || 600, H = s.clientHeight || 70; s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.replaceChildren();
+  const rec = (resumo.recentes || []).slice().reverse(), agora = Date.now() - desvioRelogio;
+  const t0 = Math.min(agora - 10 * 60e3, ...rec.map(r => new Date(r.executado_em).getTime() - 60e3)), t1 = agora + (agora - t0) * .06;
+  const X = t => 6 + (W - 12) * (t - t0) / (t1 - t0);
+  for (let i = 0; i <= 60; i++) { const x = 6 + (W - 12) * i / 60, g = i % 10 === 0; s.append(svg("path", { d: `M${x} ${g ? 2 : 6}V12`, stroke: `rgba(255,255,255,${g ? .4 : .16})`, "stroke-width": 1 })); }
+  for (let i = 0; i <= 5; i++) { const t = t0 + (t1 - t0) * i / 6; s.append(svg("text", { x: X(t), y: 27, fill: "rgba(238,241,239,.42)", "font-size": 11 }, new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }))); }
+  const xa = X(agora);
+  s.append(svg("path", { d: `M${xa} 4V${H}`, stroke: "#eef1ef", "stroke-width": 1.2, "stroke-dasharray": "2 4" }));
+  s.append(svg("path", { d: `M${xa - 5} 0h10l-5 7z`, fill: "#eef1ef" }));
+  /* Cada análise é uma marca no instante exato; o rótulo só aparece se couber sem
+     cobrir outro (do mais recente para o mais antigo). A posição nunca é deslocada. */
+  const ocupado = [[], []];
+  rec.slice().reverse().forEach(r => {
+    const x = X(new Date(r.executado_em).getTime()), achado = r.status === "candidata_nova", txt = `TIC ${r.tic}`, w = txt.length * 6.2 + 26;
+    const g = svg("g", { style: "cursor:pointer" });
+    g.append(svg("path", { d: `M${x} 14V34`, stroke: achado ? "var(--achado)" : "rgba(255,255,255,.3)", "stroke-width": 1 }));
+    const x0 = Math.max(0, Math.min(W - w, x - w + 9));
+    const linha = [0, 1].find(k => ocupado[k].every(([a, b]) => x0 + w + 4 < a || x0 > b + 4));
+    if (linha === undefined) g.append(svg("circle", { cx: x, cy: 34, r: 3, fill: cor(r.status) }));
+    else {
+      ocupado[linha].push([x0, x0 + w]); const y = 34 + linha * 20;
+      g.append(svg("rect", { x: x0, y, width: w, height: 17, rx: 8.5, fill: achado ? "var(--achado)" : "rgba(40,48,46,.92)", stroke: "rgba(255,255,255,.12)" }));
+      g.append(svg("circle", { cx: x0 + 10, cy: y + 8.5, r: 3, fill: achado ? "#0b0f0f" : cor(r.status) }));
+      g.append(svg("text", { x: x0 + 18, y: y + 12.5, fill: achado ? "#0b0f0f" : "rgba(238,241,239,.85)", "font-size": 11 }, txt));
+    }
+    g.append(svg("title", {}, `TIC ${r.tic} · ${STATUS[r.status] || r.status} · ${new Date(r.executado_em).toLocaleTimeString("pt-BR")}`));
+    g.addEventListener("click", () => abrir(r.id)); s.append(g);
+  });
+  if (!rec.length) s.append(svg("text", { x: 8, y: 52, fill: "rgba(238,241,239,.4)", "font-size": 12 }, "Nenhuma análise ainda. As estrelas aparecem aqui conforme são processadas."));
+}
+
+/* ---------- lista ---------- */
+function desenharLista() {
+  const lista = dados.filter(a => !filtro || a.status === filtro).sort((a, b) => ORDEM.indexOf(a.status) - ORDEM.indexOf(b.status) || (b.snr || 0) - (a.snr || 0)).slice(0, 400);
+  $("linhas").replaceChildren(...lista.map(a => el("tr", { tabindex: 0, onclick: () => abrir(a.id), onkeydown: e => { if (e.key === "Enter") abrir(a.id); } },
+    el("td", { class: "num", text: `TIC ${a.tic}` }), el("td", {}, el("span", { class: "etq", style: `--cor:${cor(a.status)}`, text: STATUS[a.status] || a.status })),
+    el("td", { class: "num", text: fmt(a.tmag, 2) }), el("td", { class: "num", text: fmt(a.periodo_d, 5) }), el("td", { class: "num", text: fmtAmp(a.amplitude) }),
+    el("td", { class: "num", text: fmt(a.snr, 0) }), el("td", { text: a.confirmacao ? CONF[a.confirmacao] : "—" }), el("td", { class: "just", text: a.justificativa }))));
+  $("vazio").textContent = lista.length ? "" : dados.length ? "Nenhuma estrela nesta situação." : "O banco está vazio. Inicie a varredura com: argos autonomo";
+}
+
+/* ---------- relatório da estrela ---------- */
+function curvaLinha(valores, { alt = 120, fechar = false, destaque = null } = {}) {
+  const W = 360, v = valores.map(x => x == null ? NaN : x), ok = v.filter(Number.isFinite);
+  const s = svg("svg", { viewBox: `0 0 ${W} ${alt}`, style: "width:100%;display:block" });
+  if (ok.length < 2) return s;
+  const mn = Math.min(...ok), mx = Math.max(...ok), dy = (mx - mn) || 1, Y = y => 8 + (alt - 16) * (1 - (y - mn) / dy), X = i => W * i / (v.length - 1);
+  for (let i = 0; i <= 4; i++) s.append(svg("path", { d: `M0 ${8 + (alt - 16) * i / 4}H${W}`, stroke: "rgba(255,255,255,.06)" }));
+  let d = "", aberto = false;
+  v.forEach((y, i) => { if (!Number.isFinite(y)) { aberto = false; return; } d += (aberto ? "L" : "M") + X(i).toFixed(1) + " " + Y(y).toFixed(1); aberto = true; });
+  if (fechar) s.append(svg("path", { d: d + `L${W} ${alt}L0 ${alt}Z`, fill: "rgba(238,241,239,.07)" }));
+  s.append(svg("path", { d, fill: "none", stroke: "#eef1ef", "stroke-width": 1.3, "stroke-linejoin": "round" }));
+  if (destaque) {   // região de menor brilho destacada, como a parte vermelha do ônibus
+    const i0 = v.indexOf(mn), a = Math.max(0, i0 - destaque), b = Math.min(v.length - 1, i0 + destaque);
+    let dd = ""; for (let i = a; i <= b; i++) if (Number.isFinite(v[i])) dd += (dd ? "L" : "M") + X(i).toFixed(1) + " " + Y(v[i]).toFixed(1);
+    s.append(svg("rect", { x: X(a), y: 0, width: X(b) - X(a), height: alt, fill: "var(--alerta)", "fill-opacity": .13 }));
+    s.append(svg("path", { d: dd, fill: "none", stroke: "var(--alerta)", "stroke-width": 1.8 }));
+  }
+  return s;
+}
+function tracos(fracao, corAtiva) {
+  const s = svg("svg", { class: "tracos", viewBox: "0 0 200 26", preserveAspectRatio: "none" }), n = 50;
+  for (let i = 0; i < n; i++) s.append(svg("rect", { x: i * 4, y: i % 5 === 0 ? 2 : 7, width: 1.4, height: i % 5 === 0 ? 20 : 12, fill: i / n < fracao ? corAtiva : "rgba(255,255,255,.16)" }));
+  return s;
+}
+async function abrir(id) {
+  const d = await (await fetch(`/api/analise/${id}`)).json(); selecionada = id;
+  const kv = (k, v) => el("div", { class: "kv" }, el("span", { text: k }), el("span", { class: "num", text: v }));
+  const bloco = (titulo, ...f) => el("div", { class: "bloco" }, titulo ? el("h3", { text: titulo }) : null, ...f);
+  const des = d.desenho, imgs = d.imagens || [], nomes = { "01_curvas_de_luz.png": "Curva de luz", "02_periodograma.png": "Periodograma", "03_curva_dobrada.png": "Curva dobrada" };
+  const area = el("div", { hidden: "" }, ...imgs.map(n => el("img", { src: `/img/${d.id}/${n}`, alt: nomes[n] || n, loading: "lazy" })));
+  /* força do sinal numa escala logarítmica de S/N: 5 (limiar) a 500 */
+  const forca = d.snr ? Math.max(0, Math.min(1, Math.log10(d.snr / 5) / 2)) : 0;
+  const sf = d.segunda_fonte;
+  $("rel").replaceChildren(
+    el("div", { class: "cab" }, el("div", {}, el("h2", { text: "Relatório da estrela" }), el("div", { class: "rot num", text: `TIC ${d.tic}` })),
+      el("button", { class: "vidro redondo", style: "width:34px;height:34px;font-size:15px", onclick: fechar, "aria-label": "Fechar relatório", text: "✕" })),
+    bloco(null, el("div", { class: "kv" }, el("span", { class: "num", style: "color:var(--suave)", text: `RA ${fmt(d.ra, 5)}°  ·  Dec ${d.dec >= 0 ? "+" : ""}${fmt(d.dec, 5)}°` }),
+      el("button", { class: "chave", text: "copiar", onclick: e => { navigator.clipboard?.writeText(`${d.ra} ${d.dec}`); e.target.textContent = "copiado"; } }))),
+    bloco("Sinal", d.periodo_d == null
+      ? el("div", { class: "texto-situ", style: "margin:0", text: "Nenhum sinal periódico acima dos limiares." })
+      : el("div", { class: "sinal" }, el("div", {}, tracos(forca, cor(d.status)), el("div", { class: "rot", text: `força do sinal · S/N ${fmt(d.snr, 0)}` })),
+          el("div", { style: "text-align:right" }, el("div", { class: "valor" }, numeroGrande(d.periodo_d, d.periodo_d < 1 ? 5 : 4)), el("div", { class: "rot", text: "período em dias" }))),
+      el("div", { style: "margin-top:10px" }, el("span", { class: "etq", style: `--cor:${cor(d.status)}`, text: STATUS[d.status] || d.status })),
+      el("div", { class: "texto-situ", text: d.justificativa })),
+    ...(des && des.dobrada ? [bloco("Curva de luz dobrada no período", curvaLinha([...des.dobrada, ...des.dobrada], { alt: 130, destaque: 6 }),
+      el("div", { class: "rot", text: "Dois ciclos · mediana do brilho medido em cada fase · em vermelho, o mínimo" }))] : []),
+    ...(des && des.tempo ? [bloco("Brilho ao longo do tempo", curvaLinha(des.tempo, { alt: 80 }),
+      el("div", { class: "rot", text: `${(des.t_fim - des.t_inicio).toFixed(1)} dias de observação do TESS` }))] : []),
+    ...(des && des.espectro ? [bloco("Espectro de frequências", curvaLinha(des.espectro, { alt: 80, fechar: true }),
+      el("div", { class: "rot", text: `de ${des.f_min.toFixed(2)} a ${des.f_max.toFixed(1)} ciclos por dia · picos = periodicidades` }))] : []),
+    bloco("Medidas", kv("Incerteza do período", d.sigma_periodo_d == null ? "—" : `± ${Number(d.sigma_periodo_d).toExponential(1)} d`),
+      kv("Amplitude", fmtAmp(d.amplitude)), kv("Brilho (Tmag)", fmt(d.tmag, 2)), kv("Temperatura", d.teff == null ? "—" : `${fmt(d.teff, 0)} K`),
+      kv("Setores do TESS", `${d.setores} · ${d.autor_dados || "?"}`), kv("Luz do alvo na abertura", d.crowdsap == null ? "—" : `${(d.crowdsap * 100).toFixed(0)} %`)),
+    ...(sf ? [bloco("Outro instrumento",
+      ...(sf.gaia_dr4 ? [el("div", { class: "linha" }, el("span", { text: "◆" }), el("div", {}, el("div", { text: `Gaia DR4 · ${sf.gaia_dr4.source_id}` }),
+        el("div", { class: "sub", text: `variabilidade: ${sf.gaia_dr4.phot_variable_flag ?? "—"} · classe: ${sf.gaia_dr4.phot_variable_best_class ?? "—"} · G ${fmt(sf.gaia_dr4.g_mag, 2)} · a ${fmt(sf.gaia_dr4.sep_arcsec, 2)}″` })))] : []),
+      ...sf.testes.map(t => el("div", { class: "linha" }, el("span", { text: t.veredicto === "confirmado" ? "✓" : t.veredicto === "nao_confirmado" ? "✕" : "?",
+        style: `color:${t.veredicto === "confirmado" ? "var(--ok)" : t.veredicto === "nao_confirmado" ? "var(--alerta)" : "var(--fraco)"}` }),
+        el("div", {}, el("div", { text: `${t.fonte} — ${CONF[t.veredicto]}` }), el("div", { class: "sub", text: `${t.n_pontos ? t.n_pontos + " medidas em " + fmt(t.baseline_d / 365.25, 1) + " anos · " : ""}${t.motivo}` })))))] : []),
+    ...(d.consultas.length ? [bloco("Catálogos consultados", ...d.consultas.map(c => el("div", { class: "linha" },
+      el("span", { text: !c.sucesso ? "✕" : c.n_registros ? "●" : "○", style: `color:${!c.sucesso ? "var(--alerta)" : c.n_registros ? "var(--texto)" : "var(--fraco)"}` }),
+      el("div", {}, el("div", { text: c.descricao }), el("div", { class: "sub", text: !c.sucesso ? `consulta falhou: ${c.erro}` : c.n_registros
+        ? c.registros.map(r => `${r.nome ?? "?"}${r.tipo ? " · " + r.tipo : ""}${r.periodo_d ? " · P = " + r.periodo_d + " d" : ""} · a ${Number(r.sep_arcsec).toFixed(1)}″`).join("  |  ") : "nenhum registro em 42″" })))))] : []),
+    ...(d.indicadores.length ? [bloco("Verificações", ...d.indicadores.map(i => el("div", { class: "linha" },
+      el("span", { text: i.nivel === "alto" ? "!" : i.nivel === "medio" ? "•" : "·", style: `color:${i.nivel === "alto" ? "var(--alerta)" : i.nivel === "medio" ? "var(--duvidosa)" : "var(--fraco)"}` }),
+      el("div", {}, el("div", { class: "sub", text: i.serie }), el("div", { text: i.descricao })))))] : []),
+    ...(d.frequencias.length ? [bloco("Frequências extraídas", ...d.frequencias.slice(0, 8).map(f => kv(`f${f.ordem} · ${fmt(f.frequencia, 4)} c/d`, `${fmtAmp(f.amplitude)} · ${f.harmonico || "independente"}`)))] : []),
+    ...(imgs.length ? [bloco(null, el("button", { class: "chave", text: "Ver os gráficos completos da análise", onclick: e => { area.hidden = !area.hidden; e.target.textContent = area.hidden ? "Ver os gráficos completos da análise" : "Ocultar os gráficos"; } }), area)] : []),
+    el("div", { class: "rot num", style: "margin-top:12px", text: `análise #${d.id} · ${new Date(d.executado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · config ${d.hash_config} · ${d.historico.length} análise(s) deste alvo` }));
+  document.body.classList.add("rel-aberto"); $("rel").scrollTop = 0; desenharCeu(); desenharCampo();
+  if (d.ra != null) irPara(d.ra, d.dec, 0.35);     // o atlas vai até a estrela: ~21′ de céu real em volta dela
+}
+function fechar() { document.body.classList.remove("rel-aberto"); selecionada = null; if (resumo) { desenharCeu(); desenharCampo(); } }
+document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
+
+/* ---------- atualização ---------- */
+async function atualizar() {
+  try {
+    varredura = await (await fetch("/api/varredura")).json(); desenharBotao();
+    const [r, a] = await Promise.all([fetch("/api/resumo"), fetch("/api/alvos")]);
+    if (!r.ok) throw new Error((await r.json()).erro);
+    resumo = await r.json(); dados = await a.json();
+    desenharVivo(); desenharNav(); desenharCeu(); desenharAtlas(); desenharCampo(); desenharTempo(); desenharLista();
+  } catch (e) { $("ponto").classList.remove("ativo"); $("estado").textContent = String(e.message || e); }
+}
+aplicarVista();
+fetch("/api/ceu").then(r => r.json()).then(d => { fundo = d; if (camFundo) camFundo.remove(); camFundo = null; desenharCeu(); }).catch(() => {});
+atualizar(); setInterval(atualizar, 3000);
+/* "Campo atual" leva o atlas até o campo que está sendo varrido */
+$("campo").style.cursor = "pointer";
+$("campo").addEventListener("click", e => { if (e.target.tagName === "circle" && e.target.querySelector("title")) return; const rs = resumo?.regioes || []; const r = rs[rs.length - 1]; if (r) irPara(r.ra, r.dec, r.raio_graus * 3); });
+</script>
+<script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8" onload="iniciarAtlas()" async></script>
+</body>
+</html>

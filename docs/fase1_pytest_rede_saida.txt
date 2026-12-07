@@ -1,0 +1,11 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\argos_venv\Scripts\python.exe
+rootdir: C:\Users\alang\OneDrive\Desktop\ARGOS
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+tests/integration/test_download.py::test_baixar_um_setor_e_reutilizar_cache PASSED [ 33%]
+tests/integration/test_download.py::test_alvo_inexistente_nao_e_falha_silenciosa PASSED [ 66%]
+tests/integration/test_download.py::test_falha_de_rede_vira_erro_explicito PASSED [100%]
+
+============================= 3 passed in 38.05s ==============================

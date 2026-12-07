@@ -1,0 +1,72 @@
+{
+  "_descricao": "Alvos de referência da Fase 1. Os FITS não são versionados; os SHA-256 completos ficam em <ARGOS_DATA_DIR>/raw/indice.json e são verificados a cada leitura. Valores publicados com fonte.",
+  "alvos": {
+    "TIC 159717514": {
+      "nome": "RR Lyr",
+      "papel": "variavel_pulsante",
+      "classe": "RRab com efeito Blazhko (VSX: RRAB/BL)",
+      "setores": [14, 40, 41],
+      "metodo": "ls",
+      "periodo_publicado_d": 0.566775,
+      "fonte_periodo": "VSX/AAVSO (B/vsx/vsx via VizieR, espelho CfA, consultado em 2026-12-07)",
+      "variacao_intrinseca_d": 0.0015,
+      "fonte_variacao": "Kepler SC: período varia entre 0,5655 e 0,5685 d ao longo do ciclo Blazhko (arXiv:1310.0543)",
+      "harmonicos_minimos": 3
+    },
+    "TIC 199574208": {
+      "nome": "CM Dra",
+      "papel": "binaria_eclipsante",
+      "classe": "Binária eclipsante de anãs M, eclipses quase iguais",
+      "setores": [16, 22, 23, 24],
+      "metodo": "ls",
+      "periodo_publicado_d": 1.2683900573,
+      "fonte_periodo": "Martin et al. 2023 (arXiv:2301.10858), análise de setores TESS",
+      "variacao_intrinseca_d": 0.0,
+      "espera_periodo_duplo": true
+    },
+    "TIC 100100827": {
+      "nome": "WASP-18",
+      "papel": "exoplaneta",
+      "classe": "Júpiter quente em trânsito (WASP-18 b)",
+      "setores": [2, 3],
+      "metodo": "bls",
+      "periodo_publicado_d": 0.94145,
+      "fonte_periodo": "Hellier et al. 2009 (Nature 460, 1098); Shporer et al. 2019 (AJ 157, 178)",
+      "profundidade_rp_rs_quadrado": 0.009439,
+      "fonte_profundidade": "Shporer et al. 2019: profundidade 9439 (+27/-26) ppm, Rp/R* = 0,09716 ± 0,00014 (valores citados em arXiv:2410.04804 e arXiv:2204.03327). A profundidade de caixa do BLS fica entre (Rp/R*)² e a profundidade central com escurecimento de limbo, portanto ligeiramente acima.",
+      "variacao_intrinseca_d": 0.0
+    },
+    "TIC 357132618": {
+      "nome": "AE UMa",
+      "papel": "variavel_multiperiodica",
+      "classe": "δ Scuti de alta amplitude (HADS), duplo modo radial",
+      "setores": [21, 48],
+      "metodo": "ls",
+      "periodo_publicado_d": 0.0860163,
+      "frequencias_independentes_cd": [11.6257, 15.0314],
+      "sigma_frequencias_publicadas_cd": [0.0002, 0.0002],
+      "fonte_periodo": "Xue et al. 2022 (arXiv:2208.09158), TESS S21: f0 = 11,6257(2) d⁻¹, f1 = 15,0314(2) d⁻¹; concordante com Niu et al. 2013 (f0 = 11,62560, f1 = 15,03124 d⁻¹)",
+      "variacao_intrinseca_d": 0.0
+    },
+    "TIC 441420236": {
+      "nome": "AU Mic",
+      "papel": "variavel_rotacional",
+      "classe": "Anã M jovem com manchas, flares e planeta em trânsito (AU Mic b)",
+      "setores": [1, 27, 95],
+      "metodo": "ls",
+      "periodo_publicado_d": 4.863,
+      "fonte_periodo": "Plavchan et al. 2020 (Nature 582, 497): 4,863 ± 0,010 d (TESS S1). Gilbert et al. 2021 (S1+S27, autocorrelação): 4,8367 ± 0,0006 d",
+      "variacao_intrinseca_d": 0.03,
+      "fonte_variacao": "Diferença entre estimativas publicadas (4,863 vs 4,837 d), atribuída a evolução de manchas e rotação diferencial"
+    },
+    "TIC 41336498": {
+      "nome": "controle (sem nome próprio)",
+      "papel": "controle",
+      "classe": "Anã F (Teff 6259 K, logg 4,11), Tmag 9,15",
+      "setores": [1, 4, 5],
+      "metodo": "ls",
+      "selecao": "research/selecionar_controle.py (2026-12-07): sem VSX em 30\", Gaia DR3 VarFlag != VARIABLE, RUWE 0,99, CROWDSAP > 0,95, >= 2 setores de 120 s",
+      "gaia_dr3": "5283988179980794240"
+    }
+  }
+}

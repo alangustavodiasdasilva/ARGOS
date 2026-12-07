@@ -1,0 +1,43 @@
+﻿
+senoide P=0.05  A=   10 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=0.05  A=   20 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=0.05  A=   50 ppm: detectado=True recuperado=True P_rec=0.05001 A_rec=45.1
+senoide P=0.05  A=  100 ppm: detectado=True recuperado=True P_rec=0.05000 A_rec=96.3
+senoide P=0.05  A= 1000 ppm: detectado=True recuperado=True P_rec=0.05000 A_rec=995.3
+senoide P=0.1   A=   10 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=0.1   A=   20 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=0.1   A=   50 ppm: detectado=True recuperado=True P_rec=0.09997 A_rec=56.5
+senoide P=0.1   A=  100 ppm: detectado=True recuperado=True P_rec=0.10001 A_rec=93.9
+senoide P=0.1   A= 1000 ppm: detectado=True recuperado=True P_rec=0.10000 A_rec=997.4
+senoide P=0.3   A=   10 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=0.3   A=   20 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=0.3   A=   50 ppm: detectado=True recuperado=False P_rec=0.30019 A_rec=62.5
+senoide P=0.3   A=  100 ppm: detectado=True recuperado=True P_rec=0.30010 A_rec=104.1
+senoide P=0.3   A= 1000 ppm: detectado=True recuperado=True P_rec=0.30000 A_rec=989.7
+senoide P=1.0   A=   10 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=1.0   A=   20 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=1.0   A=   50 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=1.0   A=  100 ppm: detectado=True recuperado=True P_rec=1.00203 A_rec=82.9
+senoide P=1.0   A= 1000 ppm: detectado=True recuperado=True P_rec=1.00015 A_rec=992.8
+senoide P=3.0   A=   10 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=3.0   A=   20 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=3.0   A=   50 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=3.0   A=  100 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=3.0   A= 1000 ppm: detectado=True recuperado=True P_rec=2.99387 A_rec=998.0
+senoide P=8.0   A=   10 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=8.0   A=   20 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=8.0   A=   50 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=8.0   A=  100 ppm: detectado=False recuperado=False P_rec=nan A_rec=nan
+senoide P=8.0   A= 1000 ppm: detectado=True recuperado=True P_rec=8.16040 A_rec=1022.5
+eclipse P=0.7 prof=0.001: detectado=True recuperado=True P_rec=0.70040 outliers_no_eclipse=0
+eclipse P=0.7 prof=0.01: detectado=True recuperado=False P_rec=0.17500 outliers_no_eclipse=0
+eclipse P=0.7 prof=0.1: detectado=True recuperado=True P_rec=0.70009 outliers_no_eclipse=0
+eclipse P=1.3 prof=0.001: detectado=True recuperado=True P_rec=0.64922 outliers_no_eclipse=0
+eclipse P=1.3 prof=0.01: detectado=True recuperado=True P_rec=1.30005 outliers_no_eclipse=0
+eclipse P=1.3 prof=0.1: detectado=True recuperado=True P_rec=1.30023 outliers_no_eclipse=0
+eclipse P=2.5 prof=0.001: detectado=True recuperado=False P_rec=0.50033 outliers_no_eclipse=0
+eclipse P=2.5 prof=0.01: detectado=True recuperado=True P_rec=2.49851 outliers_no_eclipse=0
+eclipse P=2.5 prof=0.1: detectado=True recuperado=False P_rec=0.83426 outliers_no_eclipse=0
+Gravado C:\Users\alang\OneDrive\Desktop\ARGOS\docs\fase1b_injecao.csv
+
+

@@ -1,0 +1,64 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\argos_venv\Scripts\python.exe
+rootdir: C:\Users\alang\OneDrive\Desktop\ARGOS
+configfile: pyproject.toml
+testpaths: tests
+collecting ... collected 52 items
+
+tests/integration/test_download.py::test_baixar_um_setor_e_reutilizar_cache SKIPPED [  1%]
+tests/integration/test_download.py::test_alvo_inexistente_nao_e_falha_silenciosa SKIPPED [  3%]
+tests/integration/test_download.py::test_falha_de_rede_vira_erro_explicito PASSED [  5%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 159717514] PASSED [  7%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 199574208] PASSED [  9%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 100100827] PASSED [ 11%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 357132618] PASSED [ 13%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 441420236] PASSED [ 15%]
+tests/scientific/test_referencias.py::test_rr_lyr_harmonicos_e_alerta_de_diluicao PASSED [ 17%]
+tests/scientific/test_referencias.py::test_cm_dra_ambiguidade_resolvida_para_periodo_orbital PASSED [ 19%]
+tests/scientific/test_referencias.py::test_wasp18_transito_sem_falso_alarme_par_impar PASSED [ 21%]
+tests/scientific/test_referencias.py::test_ae_uma_dois_modos_independentes PASSED [ 23%]
+tests/scientific/test_referencias.py::test_au_mic_rotacao_dispersao_entre_setores_maior_que_sigma_formal PASSED [ 25%]
+tests/scientific/test_referencias.py::test_controle_sem_deteccao PASSED  [ 26%]
+tests/scientific/test_referencias.py::test_reprodutibilidade_hash_identico PASSED [ 28%]
+tests/unit/test_clean.py::test_outliers_nao_removem_eclipses PASSED      [ 30%]
+tests/unit/test_clean.py::test_flare_e_marcado_mas_preservado PASSED     [ 32%]
+tests/unit/test_clean.py::test_outliers_ruido_gaussiano_quase_nada PASSED [ 34%]
+tests/unit/test_clean.py::test_sigma_robusto_ignora_outliers PASSED      [ 36%]
+tests/unit/test_clean.py::test_normalizar_rejeita_mediana_invalida PASSED [ 38%]
+tests/unit/test_clean.py::test_detrending_preserva_sinal_curto[0.1] PASSED [ 40%]
+tests/unit/test_clean.py::test_detrending_preserva_sinal_curto[0.5] PASSED [ 42%]
+tests/unit/test_clean.py::test_detrending_com_janela_curta_destroi_sinal_longo PASSED [ 44%]
+tests/unit/test_clean.py::test_injecao_recuperacao_sem_detrending PASSED [ 46%]
+tests/unit/test_db_varredura.py::test_fila_ordem_retomada_e_historico PASSED [ 48%]
+tests/unit/test_db_varredura.py::test_selecionar_produtos_prefere_spoc_120s_e_ignora_vizinhas PASSED [ 50%]
+tests/unit/test_db_varredura.py::test_regras_de_status PASSED            [ 51%]
+tests/unit/test_db_varredura.py::test_comparar_periodo PASSED            [ 53%]
+tests/unit/test_detect.py::test_amplitude_do_espectro_corresponde_a_semiamplitude PASSED [ 55%]
+tests/unit/test_detect.py::test_recupera_senoide_com_ruido_branco PASSED [ 57%]
+tests/unit/test_detect.py::test_incerteza_mo99_e_realista PASSED         [ 59%]
+tests/unit/test_detect.py::test_harmonicos_de_sinal_nao_senoidal PASSED  [ 61%]
+tests/unit/test_detect.py::test_ruido_branco_taxa_de_falso_positivo PASSED [ 63%]
+tests/unit/test_detect.py::test_ruido_vermelho_fap_isolada_engana PASSED [ 65%]
+tests/unit/test_detect.py::test_janela_espectral_tem_pico_unitario_em_zero PASSED [ 67%]
+tests/unit/test_detect.py::test_bls_recupera_transito PASSED             [ 69%]
+tests/unit/test_detect.py::test_tolerancia_periodo_respeita_os_tres_termos PASSED [ 71%]
+tests/unit/test_reamostragem.py::test_duplo_modo_com_combinacoes PASSED  [ 73%]
+tests/unit/test_reamostragem.py::test_bootstrap_concorda_com_mo99_em_ruido_branco PASSED [ 75%]
+tests/unit/test_reamostragem.py::test_bootstrap_maior_que_mo99_em_ruido_vermelho PASSED [ 76%]
+tests/unit/test_reamostragem.py::test_surrogates_rejeitam_ruido_vermelho_e_aceitam_sinal PASSED [ 78%]
+tests/unit/test_reamostragem.py::test_efemeride_corrige_quantizacao_do_bls_com_sigma_realista PASSED [ 80%]
+tests/unit/test_vetting_config.py::test_binaria_com_eclipses_diferentes_corrige_para_2p PASSED [ 82%]
+tests/unit/test_vetting_config.py::test_pulsador_nao_e_duplicado PASSED  [ 84%]
+tests/unit/test_vetting_config.py::test_par_impar_transito_nao_da_falso_alarme_com_ruido_vermelho PASSED [ 86%]
+tests/unit/test_vetting_config.py::test_par_impar_detecta_binaria_disfarcada_de_planeta PASSED [ 88%]
+tests/unit/test_vetting_config.py::test_crowdsap_baixo_com_razao_igual_denuncia_correcao_de_diluicao PASSED [ 90%]
+tests/unit/test_vetting_config.py::test_periodo_instrumental_e_sinalizado_sem_descartar PASSED [ 92%]
+tests/unit/test_vetting_config.py::test_consistencia_um_setor_e_limitacao PASSED [ 94%]
+tests/unit/test_vetting_config.py::test_consistencia_detecta_discrepancia PASSED [ 96%]
+tests/unit/test_vetting_config.py::test_config_padrao_igual_ao_toml PASSED [ 98%]
+tests/unit/test_vetting_config.py::test_config_rejeita_chave_desconhecida PASSED [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\integration\test_download.py:13: teste de rede: use --rede para executar
+SKIPPED [1] tests\integration\test_download.py:26: teste de rede: use --rede para executar
+================== 50 passed, 2 skipped in 423.62s (0:07:03) ==================

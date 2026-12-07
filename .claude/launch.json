@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "argos-painel",
+      "runtimeExecutable": "C:\\argos_venv\\Scripts\\argos.exe",
+      "runtimeArgs": ["painel", "--nao-abrir", "--varrer"],
+      "port": 8765
+    }
+  ]
+}

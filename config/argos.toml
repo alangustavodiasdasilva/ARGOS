@@ -1,0 +1,63 @@
+# ARGOS — parâmetros científicos padrão (Fase 1)
+# Cada valor tem justificativa em argos/config.py. Alterar aqui muda o hash da
+# configuração, que fica registrado em todo manifesto de execução.
+
+[dados]
+# Diretório de dados fora do OneDrive (sobrescrito por ARGOS_DATA_DIR).
+diretorio = "C:/argos_data"
+autor_preferido = "SPOC"
+cadencia_s = 120
+quality_bitmask = "default"
+
+[limpeza]
+outlier_sigma_superior = 5.0
+outlier_sigma_inferior = 0.0   # 0 = não cortar para baixo (preserva eclipses e trânsitos)
+detrending = false
+janela_detrending_d = 3.0
+fator_janela_periodo = 3.0
+
+[deteccao]
+sobreamostragem = 10
+fator_freq_minima = 2.0
+freq_maxima_cd = 50.0
+snr_limiar = 5.0
+fap_limiar = 1e-3
+janela_ruido_cd = 1.0
+max_frequencias = 20
+tolerancia_harmonico_rayleigh = 0.5
+bootstrap = false
+n_bootstrap = 200
+bloco_min_bootstrap_d = 0.5
+fator_bloco_bootstrap = 3.0
+n_surrogates = 1000
+semente = 20261207
+
+[bls]
+periodo_min_d = 0.3
+periodo_max_d = 10.0
+duracoes_h = [1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
+
+[vetting]
+periodos_instrumentais_d = [13.7, 6.85]
+tolerancia_instrumental_relativa = 0.05
+limiar_par_impar_sigma = 3.0
+razao_sap_pdc_suspeita = 0.5
+limiar_crowdsap_medio = 0.8
+limiar_crowdsap_alto = 0.5
+
+[catalogos]
+servidores_vizier = ["vizier.cfa.harvard.edu", "vizier.cds.unistra.fr"]
+raio_match_arcsec = 5.0
+raio_vizinhanca_arcsec = 42.0
+tentativas = 2
+intervalo_s = 1.0
+
+[varredura]
+tmag_max = 13.5
+tmag_min = 7.0
+autores = ["SPOC", "TESS-SPOC"]
+max_setores = 2
+max_tentativas = 2
+raio_campo_graus = 0.15
+pausa_entre_alvos_s = 2.0
+semente_campos = 20261207

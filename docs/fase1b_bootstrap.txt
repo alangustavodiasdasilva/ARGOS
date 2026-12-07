@@ -1,0 +1,15 @@
+RR Lyr    S14   P_LS=0.566780 d  sigma_MO99=1.25e-05  sigma_boot=4.54e-05  razao=  3.6  tau=16.2 h  bloco=2.03 d  FAP_surr=0/1000  detectado=True
+RR Lyr    S40   P_LS=0.566843 d  sigma_MO99=2.26e-05  sigma_boot=8.10e-05  razao=  3.6  tau=21.5 h  bloco=2.69 d  FAP_surr=0/1000  detectado=True
+RR Lyr    S41   P_LS=0.566833 d  sigma_MO99=1.16e-05  sigma_boot=4.64e-05  razao=  4.0  tau=20.9 h  bloco=2.62 d  FAP_surr=0/1000  detectado=True
+RR Lyr    consistência: Períodos consistentes entre 3 setores (χ²_red = 0.42)
+CM Dra    S16   P_LS=0.634227 d  sigma_MO99=1.55e-04  sigma_boot=1.07e-04  razao=  0.7  tau=0.3 h  bloco=0.50 d  FAP_surr=0/1000  detectado=True
+CM Dra    consistência: Apenas um setor: estabilidade do período não pode ser verificada
+AE UMa    S21   P_LS=0.086016 d  sigma_MO99=2.49e-07  sigma_boot=1.81e-07  razao=  0.7  tau=0.2 h  bloco=0.50 d  FAP_surr=0/1000  detectado=True
+AE UMa    S48   P_LS=0.086018 d  sigma_MO99=2.94e-07  sigma_boot=1.90e-07  razao=  0.6  tau=0.2 h  bloco=0.50 d  FAP_surr=0/1000  detectado=True
+AE UMa    consistência: Períodos concordam a 0.001%, mas χ²_red = 11.3: σ(MO99) subestimada (ruído correlacionado) ou período intrinsecamente variável
+AU Mic    S1    P_LS=4.853958 d  sigma_MO99=5.77e-04  sigma_boot=7.84e-03  razao= 13.6  tau=5.9 h  bloco=0.74 d  FAP_surr=0/1000  detectado=True
+AU Mic    S27   P_LS=4.825000 d  sigma_MO99=7.11e-04  sigma_boot=1.70e-01  razao=239.2  tau=5.6 h  bloco=0.70 d  FAP_surr=0/1000  detectado=True
+AU Mic    S95   P_LS=4.861241 d  sigma_MO99=3.74e-04  sigma_boot=4.21e-03  razao= 11.3  tau=2.6 h  bloco=0.50 d  FAP_surr=0/1000  detectado=True
+AU Mic    consistência: Períodos consistentes entre 3 setores (χ²_red = 0.36)
+Controle  S1    sem detecção (nenhum pico com S/N >= 5.0)
+Controle  consistência: Apenas um setor: estabilidade do período não pode ser verificada

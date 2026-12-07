@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Dados TESS ficam fora do repositório (padrão: C:\argos_data). Por segurança:
+data/raw/
+data/cache/
+data/processed/
+*.fits
+*.fits.gz
+logs/
+reports/

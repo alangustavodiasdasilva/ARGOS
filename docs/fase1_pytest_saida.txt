@@ -1,0 +1,51 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\argos_venv\Scripts\python.exe
+rootdir: C:\Users\alang\OneDrive\Desktop\ARGOS
+configfile: pyproject.toml
+testpaths: tests
+collecting ... collected 39 items
+
+tests/integration/test_download.py::test_baixar_um_setor_e_reutilizar_cache SKIPPED [  2%]
+tests/integration/test_download.py::test_alvo_inexistente_nao_e_falha_silenciosa SKIPPED [  5%]
+tests/integration/test_download.py::test_falha_de_rede_vira_erro_explicito PASSED [  7%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 159717514] PASSED [ 10%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 199574208] PASSED [ 12%]
+tests/scientific/test_referencias.py::test_periodo_recuperado_em_todos_os_setores_e_blocos[TIC 100100827] PASSED [ 15%]
+tests/scientific/test_referencias.py::test_rr_lyr_harmonicos_e_alerta_de_diluicao PASSED [ 17%]
+tests/scientific/test_referencias.py::test_cm_dra_ambiguidade_resolvida_para_periodo_orbital PASSED [ 20%]
+tests/scientific/test_referencias.py::test_wasp18_transito_sem_falso_alarme_par_impar PASSED [ 23%]
+tests/scientific/test_referencias.py::test_controle_sem_deteccao PASSED  [ 25%]
+tests/scientific/test_referencias.py::test_reprodutibilidade_hash_identico PASSED [ 28%]
+tests/unit/test_clean.py::test_outliers_nao_removem_eclipses PASSED      [ 30%]
+tests/unit/test_clean.py::test_flare_e_marcado_mas_preservado PASSED     [ 33%]
+tests/unit/test_clean.py::test_outliers_ruido_gaussiano_quase_nada PASSED [ 35%]
+tests/unit/test_clean.py::test_sigma_robusto_ignora_outliers PASSED      [ 38%]
+tests/unit/test_clean.py::test_normalizar_rejeita_mediana_invalida PASSED [ 41%]
+tests/unit/test_clean.py::test_detrending_preserva_sinal_curto[0.1] PASSED [ 43%]
+tests/unit/test_clean.py::test_detrending_preserva_sinal_curto[0.5] PASSED [ 46%]
+tests/unit/test_clean.py::test_detrending_com_janela_curta_destroi_sinal_longo PASSED [ 48%]
+tests/unit/test_clean.py::test_injecao_recuperacao_sem_detrending PASSED [ 51%]
+tests/unit/test_detect.py::test_amplitude_do_espectro_corresponde_a_semiamplitude PASSED [ 53%]
+tests/unit/test_detect.py::test_recupera_senoide_com_ruido_branco PASSED [ 56%]
+tests/unit/test_detect.py::test_incerteza_mo99_e_realista PASSED         [ 58%]
+tests/unit/test_detect.py::test_harmonicos_de_sinal_nao_senoidal PASSED  [ 61%]
+tests/unit/test_detect.py::test_ruido_branco_taxa_de_falso_positivo PASSED [ 64%]
+tests/unit/test_detect.py::test_ruido_vermelho_fap_isolada_engana PASSED [ 66%]
+tests/unit/test_detect.py::test_janela_espectral_tem_pico_unitario_em_zero PASSED [ 69%]
+tests/unit/test_detect.py::test_bls_recupera_transito PASSED             [ 71%]
+tests/unit/test_detect.py::test_tolerancia_periodo_respeita_os_tres_termos PASSED [ 74%]
+tests/unit/test_vetting_config.py::test_binaria_com_eclipses_diferentes_corrige_para_2p PASSED [ 76%]
+tests/unit/test_vetting_config.py::test_pulsador_nao_e_duplicado PASSED  [ 79%]
+tests/unit/test_vetting_config.py::test_par_impar_transito_nao_da_falso_alarme_com_ruido_vermelho PASSED [ 82%]
+tests/unit/test_vetting_config.py::test_par_impar_detecta_binaria_disfarcada_de_planeta PASSED [ 84%]
+tests/unit/test_vetting_config.py::test_crowdsap_baixo_com_razao_igual_denuncia_correcao_de_diluicao PASSED [ 87%]
+tests/unit/test_vetting_config.py::test_periodo_instrumental_e_sinalizado_sem_descartar PASSED [ 89%]
+tests/unit/test_vetting_config.py::test_consistencia_um_setor_e_limitacao PASSED [ 92%]
+tests/unit/test_vetting_config.py::test_consistencia_detecta_discrepancia PASSED [ 94%]
+tests/unit/test_vetting_config.py::test_config_padrao_igual_ao_toml PASSED [ 97%]
+tests/unit/test_vetting_config.py::test_config_rejeita_chave_desconhecida PASSED [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\integration\test_download.py:13: teste de rede: use --rede para executar
+SKIPPED [1] tests\integration\test_download.py:26: teste de rede: use --rede para executar
+================== 37 passed, 2 skipped in 274.47s (0:04:34) ==================

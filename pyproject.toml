@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "argos"
+version = "0.1.0"
+description = "ARGOS — Sistema autônomo de investigação e detecção de variabilidade estelar (dados TESS)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "lightkurve>=2.6,<2.7",
+    "astropy>=6.0",
+    "astroquery>=0.4.7",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.0",
+    "matplotlib>=3.8",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+argos = "argos.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["argos*"]
+
+[tool.setuptools.package-data]
+argos = ["painel.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# OneDrive bloqueia a criação do .pytest_cache (WinError 5); o cache não é necessário.
+addopts = "-p no:cacheprovider"
+markers = [
+    "rede: teste que depende de acesso à internet (MAST); pulado por padrão, rode com --rede",
+    "cientifico: teste com dados TESS reais em cache local",
+]
