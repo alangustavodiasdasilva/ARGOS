@@ -104,4 +104,8 @@ docs/             planejamento, relatório e saídas dos testes
 
 Este trabalho usa dados da missão TESS (NASA), obtidos no MAST (STScI); da missão Gaia (ESA), processados pelo consórcio DPAC; do ZTF, via IRSA; e os serviços VizieR e Aladin Lite do CDS, Estrasburgo, além do VSX da AAVSO. Bibliotecas principais: Lightkurve, Astropy e Astroquery.
 
-Projeto independente, sem vínculo com essas instituições. Ainda sem licença definida.
+Projeto independente, sem vínculo com essas instituições.
+
+## Licença e citação
+
+Código sob a licença MIT (arquivo `LICENSE`): pode ser usado, modificado e redistribuído, desde que o aviso de direitos autorais seja mantido. Para citar, use o arquivo `CITATION.cff` (o GitHub mostra o botão "Cite this repository"). Ainda não há DOI.

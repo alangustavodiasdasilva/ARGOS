@@ -1,0 +1,25 @@
+# Como citar o ARGOS. Formato Citation File Format (https://citation-file-format.github.io).
+# O GitHub lê este arquivo e mostra o botão "Cite this repository".
+# Pendente: trocar o identificador abaixo pelo nome completo do autor e acrescentar
+# o DOI quando houver uma versão arquivada (por exemplo, no Zenodo).
+cff-version: 1.2.0
+message: "Se você usar este software, cite-o como indicado abaixo."
+title: "ARGOS: busca autônoma de estrelas variáveis em dados públicos do TESS"
+type: software
+authors:
+  - name: "alangustavodiasdasilva"
+repository-code: "https://github.com/alangustavodiasdasilva/ARGOS"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-07"
+keywords:
+  - astronomy
+  - variable stars
+  - TESS
+  - time series
+  - photometry
+abstract: >-
+  Protótipo em validação. Varre curvas de luz públicas do satélite TESS, procura
+  sinais periódicos, verifica-os, cruza com catálogos de variáveis conhecidas e
+  testa o período em fotometria independente (Gaia DR4, ZTF). Nenhuma descoberta
+  confirmada.
