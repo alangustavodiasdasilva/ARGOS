@@ -95,8 +95,16 @@ class _Tabela(dict):
         return len(self["author"])
 
 
-def _res(status):
-    return SimpleNamespace(status=status, justificativa="j", final=SimpleNamespace(periodo_adotado=1.0))
+def _setor(n, p=1.0):
+    return SimpleNamespace(setores=[n], periodo_adotado=p)
+
+
+def _res(status, setores=((1, 1.0), (2, 1.0))):
+    return SimpleNamespace(status=status, justificativa="j", final=SimpleNamespace(periodo_adotado=1.0),
+                           por_setor=[_setor(n, p) for n, p in setores])
+
+
+VIZ_OK = {"avaliado": True, "capazes": 0, "amplitude_pico_a_pico": 0.01}
 
 
 def _cruz(completo=True, alvo=(), viz=()):
@@ -116,7 +124,7 @@ def test_regras_de_status():
     assert decidir_status(_res("em_validacao"), _cruz(viz=[{**REG, "sep_arcsec": 30.0}]))[0] == "contaminada"
     assert decidir_status(_res("duvidosa"), _cruz())[0] == "duvidosa"
     assert decidir_status(_res("artefato"), _cruz())[0] == "artefato"
-    assert decidir_status(_res("em_validacao"), _cruz())[0] == "candidata_nova"
+    assert decidir_status(_res("em_validacao"), _cruz(), viz=VIZ_OK)[0] == "candidata_nova"
     # conhecida prevalece mesmo com suspeita (ex.: CROWDSAP errado da RR Lyr)
     assert decidir_status(_res("duvidosa"), _cruz(alvo=[REG]))[0] == "conhecida"
 
@@ -126,3 +134,41 @@ def test_comparar_periodo():
     assert comparar_periodo(1.2684, 1.26839) == "igual"
     assert comparar_periodo(3.0, 1.0) == "diferente"
     assert comparar_periodo(1.0, None) is None
+
+
+def _conf(*testes):
+    from argos.confirmacao import ResultadoConfirmacao, TesteFonte
+    return ResultadoConfirmacao(testes=[TesteFonte(fonte=f, veredicto=v, motivo="m", relacao=r) for f, v, r in testes],
+                                gaia_dr4=None)
+
+
+def test_regra_setor_unico_no_maximo_duvidosa():
+    s, j = decidir_status(_res("em_validacao", setores=[(5, 1.0)]), _cruz(), viz=VIZ_OK)
+    assert s == "duvidosa" and "setor" in j
+    # vários setores, sinal em um só: também duvidosa
+    assert decidir_status(_res("em_validacao", setores=[(5, 1.0), (6, None)]), _cruz(), viz=VIZ_OK)[0] == "duvidosa"
+    # nem confirmação em f salva um sinal de setor único
+    conf = _conf(("ZTF", "confirmado", "f"))
+    assert decidir_status(_res("em_validacao", setores=[(5, 1.0)]), _cruz(), conf, VIZ_OK)[0] == "duvidosa"
+
+
+def test_regra_vizinhas_capazes_contaminada():
+    viz = {"avaliado": True, "capazes": 3, "amplitude_pico_a_pico": 0.01}
+    s, j = decidir_status(_res("em_validacao"), _cruz(), viz=viz)
+    assert s == "contaminada" and "3 vizinha" in j
+    # contaminada prevalece sobre setor único
+    assert decidir_status(_res("em_validacao", setores=[(5, 1.0)]), _cruz(), viz=viz)[0] == "contaminada"
+    # vizinhança não avaliada (falha, alvo sem Gaia, sem amplitude ou ausente) nunca vira candidata
+    for v in ({"avaliado": False, "motivo": "falhou"}, {"avaliado": True, "capazes": 0, "amplitude_pico_a_pico": None},
+              None):
+        assert decidir_status(_res("em_validacao"), _cruz(), viz=v)[0] == "duvidosa"
+
+
+def test_regra_confirmacao_so_no_mesmo_f():
+    from argos.varredura import veredicto_em_f
+    assert veredicto_em_f(_conf(("Gaia DR4 (G)", "confirmado", "f/2"))) == "inconclusivo"
+    assert veredicto_em_f(_conf(("Gaia DR4 (G)", "confirmado", "2f"), ("ZTF", "nao_confirmado", "f"))) == "nao_confirmado"
+    assert veredicto_em_f(_conf(("Gaia DR4 (G)", "confirmado", "f/2"), ("ZTF", "confirmado", "f"))) == "confirmado"
+    assert veredicto_em_f(None) is None
+    s, j = decidir_status(_res("em_validacao"), _cruz(), _conf(("Gaia DR4 (G)", "confirmado", "f/2")), VIZ_OK)
+    assert s == "candidata_nova" and "CONFIRMADO" not in j and "f/2 ou 2f não conta" in j

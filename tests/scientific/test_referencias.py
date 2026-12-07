@@ -101,12 +101,18 @@ def test_ae_uma_dois_modos_independentes():
         assert combinacoes, "nenhuma combinação f0±f1 identificada"
 
 
-def test_au_mic_rotacao_dispersao_entre_setores_maior_que_sigma_formal():
-    """Rotação com manchas: período recuperado, mas a dispersão entre setores
-    excede o σ formal (evolução de manchas) — deve aparecer na consistência."""
+def test_au_mic_poucos_ciclos_incerteza_realista():
+    """Rotação com manchas, ~5 ciclos por setor. O erro formal do ajuste subestimava a
+    incerteza por um fator de dezenas (χ²_red entre setores era ~780). Com o piso de
+    resolução para poucos ciclos, cada setor declara a limitação e os três períodos
+    passam a ser mutuamente compatíveis."""
     res = _resultado("TIC 441420236")
+    for a in res.por_setor:
+        pc = next(i for i in a.indicadores if i.codigo == "poucos_ciclos")
+        assert pc.valores["n_ciclos"] < 10
+        assert a.sigma_periodo >= 0.1                      # dias: ordem da resolução, não milésimos
     cons = res.indicadores_gerais[0]
-    assert cons.valores["chi2_reduzido"] > 10
+    assert cons.nivel != "alto" and cons.valores["chi2_reduzido"] < 10
 
 
 def test_controle_sem_deteccao():

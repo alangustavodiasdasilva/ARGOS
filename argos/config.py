@@ -131,6 +131,10 @@ class ConfigCatalogos:
     tentativas: int = 2
     # Pausa entre requisições: uso educado de serviços públicos.
     intervalo_s: float = 1.0
+    # Lista de TOIs: serviço TAP (síncrono) do NASA Exoplanet Archive, tabela `toi`.
+    # Verificado em 2026-12-07 (o ExoFOP também respondeu, mas só oferece o CSV inteiro, ~3,8 MB).
+    url_tap_exoplanetas: str = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
+    timeout_toi_s: float = 30.0
 
 
 @dataclass(frozen=True)
@@ -150,8 +154,12 @@ class ConfigConfirmacao:
     n_janelas_controle: int = 600
     freq_controle_min_cd: float = 0.05
     freq_controle_max_cd: float = 20.0
-    # p ≤ 0,01 (dividido por 3 testes: f, f/2, 2f) para declarar confirmação.
-    valor_p_confirmacao: float = 0.01
+    # Limiar (dividido por 3 testes: f, f/2, 2f) para declarar confirmação. Com 600 janelas de
+    # controle, 0,005/3 só é atingido quando NENHUMA janela de controle supera o pico. O valor
+    # anterior (0,01) aceitava uma janela de controle acima do pico, e todas as confirmações
+    # duvidosas tinham exatamente esse resultado-limite (CM Dra, WASP-18 e TIC 198285961, que foi
+    # "confirmada" em 4,45 d e depois em 7,6 d conforme o período de entrada).
+    valor_p_confirmacao: float = 0.005
     # S/N esperado mínimo para que a ausência de pico conte como "não confirmado".
     snr_minimo_para_negar: float = 8.0
 

@@ -86,9 +86,18 @@ def resumo(con: sqlite3.Connection) -> dict:
     em_curso = con.execute("SELECT tic FROM fila WHERE estado='processando' LIMIT 1").fetchone()
     prog = None
     if con.execute("SELECT 1 FROM sqlite_master WHERE name='progresso'").fetchone():
-        p = con.execute("SELECT p.tic, p.etapa, p.detalhe, p.iniciado_em, p.atualizado_em, a.tmag, a.ra, a.dec "
+        colunas = {r["name"] for r in con.execute("PRAGMA table_info(progresso)")}
+        sel_pid = "p.pid" if "pid" in colunas else "NULL AS pid"
+        p = con.execute(f"SELECT p.tic, p.etapa, p.detalhe, p.iniciado_em, p.atualizado_em, {sel_pid}, a.tmag, a.ra, a.dec "
                         "FROM progresso p LEFT JOIN alvos a ON a.tic=p.tic WHERE p.id=1").fetchone()
         prog = dict(p) if p else None
+        # Registro deixado por um processo que morreu (queda, sessão encerrada) não é progresso:
+        # mostrá-lo fazia o painel dizer "varrendo" e travar o botão com nada em execução.
+        if prog is not None:
+            from argos.db import processo_vivo
+
+            if prog.get("pid") and not processo_vivo(prog["pid"]):
+                prog = None
     recentes = [dict(r) for r in con.execute(
         "SELECT an.id, an.tic, an.status, an.periodo_d, an.snr, an.executado_em, a.ra, a.dec, a.tmag "
         "FROM analises an JOIN alvos a ON a.tic=an.tic ORDER BY an.id DESC LIMIT 12")]

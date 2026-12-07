@@ -51,6 +51,8 @@ raio_match_arcsec = 5.0
 raio_vizinhanca_arcsec = 42.0
 tentativas = 2
 intervalo_s = 1.0
+url_tap_exoplanetas = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
+timeout_toi_s = 30.0
 
 [varredura]
 tmag_max = 13.5

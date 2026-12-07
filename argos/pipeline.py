@@ -28,6 +28,7 @@ from argos.vetting import (Indicador, consistencia_setores, verificar_crowdsap, 
 log = obter_logger("pipeline")
 
 LACUNA_MAX_CONTIGUO_D = 10.0   # setores consecutivos têm lacunas de ~1 d entre si
+CICLOS_MINIMOS_PERIODO_FIRME = 10.0   # abaixo disto, o período fica limitado pela resolução (P²/T)
 BIN_BLS_MIN = 10.0             # binagem para BLS: trânsitos de horas ficam bem amostrados
 
 
@@ -126,6 +127,20 @@ def _analisar_serie(rotulo, setores, t, y, dy, cfg: Config, metodo: str,
     # dentro da tolerância de calibração (fator 2) e não justificam reduzir σ.
     s = max(f1.sigma_periodo, f1.sigma_periodo_bootstrap or 0.0)
     a.sigma_periodo = 2 * s if p != f1.periodo else s
+    # Poucos ciclos observados: o erro formal (que supõe uma senoide estável) promete precisão
+    # que os dados não têm. Caso real (TIC 198285961, ~6 ciclos em 25 d, amplitude variável): o
+    # período saiu 4,41 d ou 3,87 d conforme o ajuste, com erro formal de milésimos de dia.
+    # Piso adotado: um quarto do elemento de resolução em período (P²/T), e um indicador.
+    n_ciclos = a.baseline_d / p
+    if n_ciclos < CICLOS_MINIMOS_PERIODO_FIRME:
+        piso = p * p / (4.0 * a.baseline_d)
+        if piso > a.sigma_periodo:
+            a.sigma_periodo = piso
+        a.indicadores.append(Indicador(
+            "poucos_ciclos", "medio",
+            f"Só {n_ciclos:.1f} ciclos observados: o período é conhecido a ±{a.sigma_periodo:.2f} d "
+            f"(resolução dos dados), não com a precisão do ajuste",
+            {"n_ciclos": float(n_ciclos), "piso_sigma_periodo_d": float(piso)}))
     ind_sap = verificar_sap_pdc(sap[0], sap[1], t, y, f1.frequencia, cfg.vetting)
     a.indicadores.append(ind_sap)
     a.indicadores.append(verificar_crowdsap(crowdsap, ind_sap.valores["razao_sap_pdc"], cfg.vetting))

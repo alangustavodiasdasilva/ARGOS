@@ -10,7 +10,9 @@ Status finais possíveis nesta fase (regras explícitas em `decidir_status`):
 
 `candidata_nova` significa APENAS: sinal periódico significativo + nenhum
 registro de variabilidade nos catálogos consultados (todos com sucesso) + sem
-indicador de suspeita alta. Não é uma descoberta: ainda falta a análise de
+indicador de suspeita alta + sinal em ≥2 setores do TESS + vizinhança no Gaia DR4
+avaliada e sem vizinha capaz de produzir o sinal (regras de 2026-12-07; a 2ª fonte
+só confirma no mesmo f, nunca em f/2 ou 2f). Não é uma descoberta: ainda falta a análise de
 pixels (origem espacial do sinal), Gaia DR4 e revisão humana.
 """
 
@@ -23,7 +25,7 @@ import numpy as np
 
 import argos
 from argos.config import Config
-from argos.crossmatch import ResultadoCruzamento, comparar_periodo, cruzar
+from argos.crossmatch import N_CATALOGOS, ResultadoCruzamento, comparar_periodo, cruzar
 from argos.db import Banco
 from argos.detect import fap_surrogates
 from argos.download import (ErroAquisicao, SemDados, _com_retentativas, baixar_produtos, baixar_tic,
@@ -109,8 +111,32 @@ def proximo_campo(banco: Banco, cfg: Config) -> tuple[float, float]:
 # Decisão de status
 # ---------------------------------------------------------------------------
 
-def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=None) -> tuple[str, str]:
-    """Regras, em ordem. `conf` é o ResultadoConfirmacao (2ª fonte + Gaia DR4), se houve."""
+MIN_SETORES_COM_SINAL = 2   # sinal visto em um setor só nunca passa de "duvidosa"
+
+
+def veredicto_em_f(conf) -> str | None:
+    """Veredicto da 2ª fonte contando como confirmação SÓ o pico na mesma frequência f do TESS.
+
+    Regra de 2026-12-07: pico em f/2 ou 2f não confirma (caso TIC 198285961, "confirmada" em
+    f/2 = 7,6 d com p = 0,0033). Um teste assim passa a valer como inconclusivo."""
+    if conf is None:
+        return None
+    if any(t.veredicto == "confirmado" and t.relacao == "f" for t in conf.testes):
+        return "confirmado"
+    v = ["inconclusivo" if t.veredicto == "confirmado" else t.veredicto for t in conf.testes]
+    if "nao_confirmado" in v:
+        return "nao_confirmado"
+    return "inconclusivo" if "inconclusivo" in v else "indisponivel"
+
+
+def _setores_com_sinal(res: ResultadoAlvo) -> list[int]:
+    return [a.setores[0] for a in (getattr(res, "por_setor", None) or []) if a.periodo_adotado]
+
+
+def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=None,
+                   viz: dict | None = None) -> tuple[str, str]:
+    """Regras, em ordem. `conf` é o ResultadoConfirmacao (2ª fonte + Gaia DR4), se houve;
+    `viz` é a avaliação de vizinhas do Gaia DR4 (`avaliar_origem`), se houve."""
     if res.status == "sem_deteccao" or cruz is None:
         return res.status, res.justificativa
     p = res.final.periodo_adotado if res.final else None
@@ -133,9 +159,27 @@ def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=No
         return res.status, res.justificativa
     if cruz.registros_vizinhos:
         return "contaminada", f"Sinal detectado (P = {p:.6f} d); {cruz.resumo()}: origem do sinal incerta"
+    # Vizinhança (regra de 2026-12-07): vizinha do Gaia capaz de gerar o sinal sozinha => contaminada;
+    # vizinhança não avaliada => não dá para descartar contaminação => no máximo duvidosa.
+    if viz is not None and viz.get("avaliado") and (viz.get("capazes") or 0) > 0:
+        return "contaminada", (f"Sinal detectado (P = {p:.6f} d) e sem registro em catálogos, mas {viz['capazes']} "
+                               "vizinha(s) do Gaia DR4 na abertura poderia(m) produzir o sinal sozinha(s) por "
+                               "conservação de fluxo: origem do sinal não atribuída sem análise de pixels")
+    if viz is None or not viz.get("avaliado") or viz.get("amplitude_pico_a_pico") is None:
+        motivo = "não houve avaliação" if viz is None else viz.get("motivo") or (
+            "amplitude pico a pico indisponível" if viz.get("avaliado") else "alvo não identificado no Gaia DR4")
+        return "duvidosa", (f"Sinal detectado (P = {p:.6f} d) e sem registro em catálogos, mas a vizinhança no Gaia "
+                            f"DR4 não foi avaliada ({motivo}): não é possível descartar contaminação")
     if res.status == "duvidosa":
         return "duvidosa", res.justificativa + "; " + cruz.resumo()
-    if conf is not None and conf.veredicto == "nao_confirmado":
+    com_sinal = _setores_com_sinal(res)
+    if len(com_sinal) < MIN_SETORES_COM_SINAL:
+        onde = f"setor {com_sinal[0]}" if com_sinal else "nenhum setor isolado"
+        return "duvidosa", (f"Sinal detectado (P = {p:.6f} d) e sem registro em catálogos, mas visto em apenas "
+                            f"{len(com_sinal)} setor(es) ({onde}): sinal de setor único não basta para candidata "
+                            "(precisa reaparecer em outro setor do TESS)")
+    vf = veredicto_em_f(conf)
+    if vf == "nao_confirmado":
         return "duvidosa", (f"Sinal detectado no TESS (P = {p:.6f} d) e sem registro em catálogos, mas NÃO reaparece em "
                             f"fonte independente com sensibilidade suficiente: {conf.resumo()}. Possível sinal de vizinha "
                             "ou artefato do TESS")
@@ -143,8 +187,9 @@ def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=No
     if conf is not None:
         if dr4.get("phot_variable_flag") == "POSSIBLE":
             extra += " Gaia DR4 marca a fonte como variável POSSÍVEL (não confirmada)."
-        extra += {"confirmado": " Período CONFIRMADO em instrumento independente: ",
-                  "inconclusivo": " 2ª fonte inconclusiva: ", "indisponivel": " Sem 2ª fonte disponível: "}[conf.veredicto]
+        extra += {"confirmado": " Período CONFIRMADO (mesmo f) em instrumento independente: ",
+                  "inconclusivo": " 2ª fonte inconclusiva (pico em f/2 ou 2f não conta): ",
+                  "indisponivel": " Sem 2ª fonte disponível: "}[vf]
         extra += conf.resumo() + "."
     return "candidata_nova", (f"Sinal detectado (P = {p:.6f} d); {cruz.resumo()} e sem registro de variabilidade "
                               f"confirmada no Gaia DR4.{extra} Pendente: análise de pixels e revisão humana")
@@ -181,8 +226,8 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
         ra = alvo["ra"] if alvo is not None and alvo["ra"] is not None else arquivos[0].metadados["RA_OBJ"]
         dec = alvo["dec"] if alvo is not None and alvo["dec"] is not None else arquivos[0].metadados["DEC_OBJ"]
         tmag = alvo["tmag"] if alvo is not None else arquivos[0].metadados.get("TESSMAG")
-        banco.progresso(tic, 3, f"sinal encontrado (P = {final.periodo_adotado:.5f} d); consultando 6 catálogos de variáveis")
-        cruz = cruzar(ra, dec, pm, cfg)
+        banco.progresso(tic, 3, f"sinal encontrado (P = {final.periodo_adotado:.5f} d); consultando {N_CATALOGOS} catálogos de variáveis")
+        cruz = cruzar(ra, dec, pm, cfg, tic=tic)
         if not cruz.conhecida and dom is not None:
             # Estrelas já catalogadas não precisam de confirmação: poupa os serviços externos.
             banco.progresso(tic, 4, "sem registro nos catálogos; procurando o mesmo período no Gaia DR4 e no ZTF")
@@ -193,7 +238,7 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
             except Exception as e:  # noqa: BLE001 — falha de rede não pode virar "sem vizinhas"
                 viz = {"avaliado": False, "motivo": f"consulta ao Gaia DR4 falhou ({type(e).__name__}: {str(e)[:120]})"}
     banco.progresso(tic, 5, "decidindo a situação e gravando no banco")
-    status, justificativa = decidir_status(res, cruz, conf)
+    status, justificativa = decidir_status(res, cruz, conf, viz)
     surr = None
     if status == "candidata_nova" and final is not None and final.ls is not None and final.ls.grade is not None:
         # Última barreira antes do rótulo de candidata: ruído com o MESMO espectro dos resíduos
@@ -231,7 +276,7 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
               "fap": final.ls.fap_dominante if final and final.ls else None,
               "n_frequencias": len(final.ls.frequencias) if final and final.ls else 0,
               "crowdsap": float(np.mean(crowd)) if crowd else None, "pasta_relatorio": pasta,
-              "confirmacao": conf.veredicto if conf is not None else None}
+              "confirmacao": veredicto_em_f(conf)}
     indicadores = [{"serie": a.rotulo, **i.como_dict()} for a in res.por_setor + res.blocos for i in a.indicadores]
     indicadores += [{"serie": "geral", **i.como_dict()} for i in res.indicadores_gerais]
     resultados = res.como_dict()
@@ -251,9 +296,9 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
                             "valores": {"capazes": viz.get("capazes"), "n_na_abertura": viz.get("n_na_abertura")}})
     if conf is not None:
         resultados["confirmacao"] = conf.como_dict()
-        nivel = {"confirmado": "informativo", "nao_confirmado": "alto"}.get(conf.veredicto, "medio")
+        nivel = {"confirmado": "informativo", "nao_confirmado": "alto"}.get(veredicto_em_f(conf), "medio")
         indicadores.append({"serie": "2ª fonte", "codigo": "segunda_fonte", "nivel": nivel,
-                            "descricao": conf.resumo(), "valores": {"veredicto": conf.veredicto}})
+                            "descricao": conf.resumo(), "valores": {"veredicto": veredicto_em_f(conf), "veredicto_bruto": conf.veredicto}})
     if cruz is not None:
         resultados["cruzamento"] = {"completo": cruz.completo, "raio_match_arcsec": cruz.raio_match_arcsec,
                                     "registros_alvo": cruz.registros_alvo, "registros_vizinhos": cruz.registros_vizinhos}
