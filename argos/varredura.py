@@ -114,6 +114,7 @@ def proximo_campo(banco: Banco, cfg: Config) -> tuple[float, float]:
 # ---------------------------------------------------------------------------
 
 MIN_SETORES_COM_SINAL = 2   # sinal visto em um setor só nunca passa de "duvidosa"
+MIN_CICLOS_POR_SETOR = 3.0  # menos ciclos completos que isto em algum setor: no máximo "duvidosa"
 
 
 def veredicto_em_f(conf) -> str | None:
@@ -148,10 +149,15 @@ def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=No
         nota = f"; período medido {p:.6f} d é {rel} em relação ao catalogado" if rel else ""
         return "conhecida", cruz.resumo() + nota
     dr4 = (conf.gaia_dr4 or {}) if conf is not None else {}
-    if dr4.get("phot_variable_flag") == "VARIABLE":
-        classe = dr4.get("phot_variable_best_class") or "sem classe"
-        return "conhecida", (f"variabilidade já registrada no Gaia DR4 (fonte {dr4['source_id']}, indicador VARIABLE, "
-                             f"classe {classe}); ausente dos demais catálogos consultados. P medido = {p:.6f} d")
+    var4 = dr4.get("variabilidade") or {}
+    if dr4.get("phot_variable_flag") == "VARIABLE" or var4.get("catalogada"):
+        # Regra de 2026-12-08: classe ou período nas tabelas vari_* do DR4 também conta como "já catalogada".
+        classe = var4.get("classe") or dr4.get("phot_variable_best_class") or "sem classe"
+        pers = "; ".join(f"período de {x['origem']} no Gaia = {x['periodo_d']:.6f} d ({comparar_periodo(p, x['periodo_d'])} em "
+                         "relação ao medido)" for x in var4.get("periodos", []) if p)
+        return "conhecida", (f"variabilidade já registrada no Gaia DR4 (fonte {dr4['source_id']}, indicador "
+                             f"{dr4.get('phot_variable_flag') or 'ausente'}, classe {classe}){'; ' + pers if pers else ''}; "
+                             f"ausente dos demais catálogos consultados. P medido = {p:.6f} d")
     if not cruz.completo:
         return "duvidosa", f"Sinal detectado (P = {p:.6f} d), mas {cruz.resumo()}: não é possível afirmar ausência de registro"
     if conf is not None and conf.erro_gaia:
@@ -174,6 +180,14 @@ def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=No
                             f"DR4 não foi avaliada ({motivo}): não é possível descartar contaminação")
     if res.status == "duvidosa":
         return "duvidosa", res.justificativa + "; " + cruz.resumo()
+    # Regra de 2026-12-08: com menos de 3 ciclos completos num setor, ruído vermelho e sistemáticas
+    # imitam periodicidade com facilidade (um setor dura ~27 d: vale para períodos acima de ~9 d).
+    ciclos = [a.baseline_d / a.periodo_adotado for a in res.por_setor
+              if a.periodo_adotado and getattr(a, "baseline_d", None)]
+    if ciclos and min(ciclos) < MIN_CICLOS_POR_SETOR:
+        return "duvidosa", (f"Sinal detectado (P = {p:.6f} d) e sem registro em catálogos, mas cabem só "
+                            f"{min(ciclos):.1f} ciclos num setor (mínimo {MIN_CICLOS_POR_SETOR:g}): com tão poucas "
+                            "repetições não dá para separar periodicidade real de ruído correlacionado")
     com_sinal = _setores_com_sinal(res)
     if len(com_sinal) < MIN_SETORES_COM_SINAL:
         onde = f"setor {com_sinal[0]}" if com_sinal else "nenhum setor isolado"

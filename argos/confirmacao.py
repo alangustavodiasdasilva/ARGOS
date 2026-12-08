@@ -122,6 +122,44 @@ def gaia_dr4_fonte(ra: float, dec: float, pm_mas_ano: float | None, tmag: float 
             "ruwe": None if np.ma.is_masked(l["ruwe"]) else float(l["ruwe"])}
 
 
+# Tabelas de variabilidade do Gaia DR4 (nomes de tabela e coluna conferidos com consultas reais em
+# 2026-12-07; ver docs/gaia_dr4_candidatas.md). Uma estrela com classe ou período aqui JÁ ESTÁ
+# catalogada como variável, mesmo que não apareça em nenhum catálogo do VizieR.
+TABELAS_VARI_DR4 = (
+    ("classificador", "gaiadr4.vari_classifier_result", "classifier_best_class_name, classifier_best_class_prob"),
+    ("rotação", "gaiadr4.vari_rotation_modulation", "best_rotation_period, best_rotation_period_error"),
+    ("binária eclipsante", "gaiadr4.vari_eclipsing_binary", "frequency, frequency_error"),
+    ("variabilidade rápida", "gaiadr4.vari_short_timescale", "frequency"),
+)
+
+
+def variabilidade_gaia_dr4(source_id: int | str) -> dict:
+    """Classe e períodos que o próprio Gaia DR4 publica para a fonte. Falha de consulta levanta
+    exceção (quem chama registra): ausência só é afirmada quando todas as tabelas responderam."""
+    from astroquery.gaia import Gaia
+
+    saida: dict = {"classe": None, "prob_classe": None, "periodos": []}
+    for origem, tabela, colunas in TABELAS_VARI_DR4:
+        t = Gaia.launch_job(f"SELECT TOP 1 {colunas} FROM {tabela} WHERE source_id = {int(source_id)}").get_results()
+        if len(t) == 0:
+            continue
+        l = t[0]
+
+        def num(c):
+            return None if np.ma.is_masked(l[c]) or not np.isfinite(float(l[c])) else float(l[c])
+
+        if origem == "classificador":
+            saida["classe"] = None if np.ma.is_masked(l["classifier_best_class_name"]) else str(l["classifier_best_class_name"]).strip()
+            saida["prob_classe"] = num("classifier_best_class_prob")
+        elif origem == "rotação":
+            if num("best_rotation_period"):
+                saida["periodos"].append({"origem": origem, "periodo_d": num("best_rotation_period")})
+        elif num("frequency"):
+            saida["periodos"].append({"origem": origem, "periodo_d": 1.0 / num("frequency")})
+    saida["catalogada"] = bool(saida["classe"] or saida["periodos"])
+    return saida
+
+
 def serie_gaia_dr4(fonte: dict) -> SerieExterna | None:
     from astroquery.gaia import Gaia
 
@@ -295,6 +333,8 @@ def confirmar(ra: float, dec: float, pm_mas_ano: float | None, tmag: float | Non
             testes.append(TesteFonte(fonte="Gaia DR4 (G)", veredicto="indisponivel",
                                      motivo=f"fonte Gaia mais próxima tem G = {fonte_gaia['g_mag']}, incompatível com Tmag = {tmag}"))
         else:
+            # antes de tudo: o próprio Gaia já classifica ou dá período para esta fonte?
+            fonte_gaia["variabilidade"] = variabilidade_gaia_dr4(fonte_gaia["source_id"])
             serie = serie_gaia_dr4(fonte_gaia)
             testes.append(testar_frequencia(serie, frequencia_cd, meia_largura, amplitude_tess, cfg) if serie else
                           TesteFonte(fonte="Gaia DR4 (G)", veredicto="indisponivel", motivo="sem fotometria por época"))

@@ -1193,6 +1193,10 @@ function blocosFicha(fi) {
       par2("Distância", dx.adotada_pc == null ? "sem medida confiável" : `${fmtSig(dx.adotada_pc, 4)} pc (${fmtSig(dx.adotada_pc * 3.2616, 4)} anos-luz)${bj && bj.r_lo_geo != null ? ` · de ${fmtSig(bj.r_lo_geo, 4)} a ${fmtSig(bj.r_hi_geo, 4)} pc` : ""}`),
       par2("Brilho intrínseco (M_G)", br.M_G == null ? null : fmt(br.M_G, 2) + (br.observacao ? " · sem correção de poeira" : "")),
       par2("Classe pela gravidade", pa.classe_por_logg),
+      par2("Variável no Gaia DR4", !fi.variabilidade_gaia_dr4 ? (("variabilidade_gaia_dr4" in fi) ? "consulta falhou" : null)
+        : !fi.variabilidade_gaia_dr4.catalogada ? "sem classe nem período publicado"
+        : [fi.variabilidade_gaia_dr4.classe ? `classe ${fi.variabilidade_gaia_dr4.classe} (${fmt(fi.variabilidade_gaia_dr4.prob_classe * 100, 0)} %)` : null,
+           ...fi.variabilidade_gaia_dr4.periodos.map(x => `${x.origem}: ${fmtSig(x.periodo_d, 6)} d${x.relacao_com_o_tess ? " (" + x.relacao_com_o_tess + " em relação ao TESS)" : ""}`)].filter(Boolean).join(" · ")),
       par2("Temperatura", faixa(pa.teff_K, 0, " K")), par2("Raio", faixa(pa.raio_Rsol, 2, " R☉")),
       par2("Luminosidade", faixa(pa.luminosidade_Lsol, 3, " L☉")), par2("Massa", faixa(pa.massa_Msol, 2, " M☉")),
       par2("Idade", faixa(pa.idade_Gano, 1, " bilhões de anos")), par2("Gravidade (log g)", faixa(pa.logg, 2))),

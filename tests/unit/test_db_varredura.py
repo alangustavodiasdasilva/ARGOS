@@ -180,3 +180,24 @@ def test_regra_confirmacao_so_no_mesmo_f():
     assert veredicto_em_f(None) is None
     s, j = decidir_status(_res("em_validacao"), _cruz(), _conf(("Gaia DR4 (G)", "confirmado", "f/2")), VIZ_OK)
     assert s == "candidata_nova" and "CONFIRMADO" not in j and "f/2 ou 2f não conta" in j
+
+
+def test_regra_gaia_dr4_com_classe_ou_periodo_ja_e_conhecida():
+    """Classe ou período nas tabelas vari_* do Gaia DR4 = já catalogada, mesmo com indicador POSSIBLE."""
+    from argos.confirmacao import ResultadoConfirmacao
+    dr4 = {"source_id": 123, "phot_variable_flag": "POSSIBLE",
+           "variabilidade": {"catalogada": True, "classe": "ECL", "prob_classe": 0.9,
+                             "periodos": [{"origem": "binária eclipsante", "periodo_d": 2.0}]}}
+    s, j = decidir_status(_res("em_validacao"), _cruz(), ResultadoConfirmacao(testes=[], gaia_dr4=dr4), VIZ_OK)
+    assert s == "conhecida" and "ECL" in j and "metade" in j
+    dr4["variabilidade"] = {"catalogada": False, "classe": None, "periodos": []}
+    assert decidir_status(_res("em_validacao"), _cruz(), ResultadoConfirmacao(testes=[], gaia_dr4=dr4), VIZ_OK)[0] == "candidata_nova"
+
+
+def test_regra_minimo_de_tres_ciclos_por_setor():
+    def res(p, base):
+        return SimpleNamespace(status="em_validacao", justificativa="j", final=SimpleNamespace(periodo_adotado=p),
+                               por_setor=[SimpleNamespace(setores=[n], periodo_adotado=p, baseline_d=base) for n in (1, 2)])
+    s, j = decidir_status(res(10.0, 25.0), _cruz(), viz=VIZ_OK)
+    assert s == "duvidosa" and "2.5 ciclos" in j
+    assert decidir_status(res(4.0, 25.0), _cruz(), viz=VIZ_OK)[0] == "candidata_nova"

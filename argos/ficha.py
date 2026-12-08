@@ -603,6 +603,18 @@ def montar(alvo: dict, cfg: Config, periodo_tess_d: float | None = None, ao_avan
                          "e valem para a luz somada do sistema, não para cada componente")
     ficha["binaridade"] = bina
 
+    def vari():
+        from argos.confirmacao import variabilidade_gaia_dr4
+        v = variabilidade_gaia_dr4(sid)
+        if periodo_tess_d:
+            from argos.crossmatch import comparar_periodo
+            for x in v["periodos"]:
+                x["relacao_com_o_tess"] = comparar_periodo(periodo_tess_d, x["periodo_d"])
+        return v
+
+    # O próprio Gaia DR4 já classifica a estrela como variável ou publica período para ela?
+    ficha["variabilidade_gaia_dr4"] = _bloco("Gaia DR4 (tabelas de variáveis)", vari, erros)
+
     etapa("lendo a composição química já medida por espectroscopia")
     ficha["quimica"] = quimica(ra, dec, sid, rvs, xp, cfg, erros)
 
