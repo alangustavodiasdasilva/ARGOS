@@ -12,9 +12,13 @@ on:
       minutos:
         description: "Duração da rodada, em minutos"
         default: "300"
+      encadear:
+        description: "Ao terminar, disparar a próxima rodada (sim/nao)"
+        default: "sim"
 
 permissions:
   contents: write     # atualizar o banco na release "dados"
+  actions: write      # encadear a próxima rodada e as fichas
   pages: write
   id-token: write
 
@@ -73,6 +77,16 @@ jobs:
               sys.exit("o banco encolheu: não será guardado")
           EOF
           gh release upload dados "$ARGOS_DATA_DIR/argos.db" --clobber
+
+      # A agenda (cron) do GitHub não disparou nenhuma vez nas primeiras 14 horas (2026-12-08), então
+      # cada rodada que guarda o banco com sucesso chama a seguinte e as fichas das estrelas novas.
+      # Só encadeia depois do banco guardado: uma rodada que falha NÃO se repete sozinha.
+      # Para parar a corrente: desative o fluxo "Varredura" na aba Actions, ou dispare com encadear=nao.
+      - name: Encadear a próxima rodada e as fichas
+        if: github.event.inputs.encadear != 'nao'
+        run: |
+          gh workflow run fichas.yml || echo "fichas não disparadas"
+          gh workflow run varredura.yml || echo "próxima rodada não disparada"
 
       # Posição de cada estrela analisada no diagrama cor-magnitude (incremental: só consulta as novas).
       - name: Atualizar o diagrama HR
