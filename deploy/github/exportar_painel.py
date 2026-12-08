@@ -60,9 +60,16 @@ def main() -> None:
     gravar(api / "alvos.json", painel.alvos(con, None))
     gravar(api / "varredura.json", {"rodando": False, "parando": False, "erro": None})
 
+    pasta_auditoria = cfg.diretorio_dados / "auditoria"
     n = 0
     for (aid,) in con.execute("SELECT id FROM analises ORDER BY id").fetchall():
         d = painel.analise(con, aid)
+        aud = pasta_auditoria / f"TIC_{d['tic']}.json"
+        if d.get("pixels") is None and aud.exists():
+            # a varredura só olha os pixels de quem chega a candidata; a auditoria olhou as catalogadas e as contaminadas
+            d["pixels"] = painel._pixels_resumido(json.loads(aud.read_text(encoding="utf-8")).get("pixels"))
+            if d["pixels"]:
+                d["pixels"]["motivo"] = "(da auditoria de atribuição) " + (d["pixels"].get("motivo") or "")
         d["imagens"] = []
         gravar(api / "analise" / f"{aid}.json", d)
         res = json.loads(con.execute("SELECT resultados_json FROM analises WHERE id=?", (aid,)).fetchone()[0] or "{}")

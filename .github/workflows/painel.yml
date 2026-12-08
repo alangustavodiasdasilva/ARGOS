@@ -41,6 +41,7 @@ jobs:
           gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"
           gh release download dados --pattern hr.json --dir "$ARGOS_DATA_DIR" || echo "diagrama HR ainda não calculado"
           mkdir -p "$ARGOS_DATA_DIR/fichas" && gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
+          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" || echo "nenhuma auditoria ainda"
       - run: python deploy/github/exportar_painel.py site
       - uses: actions/upload-pages-artifact@v3
         with:

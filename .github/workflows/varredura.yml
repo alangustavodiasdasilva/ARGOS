@@ -85,6 +85,7 @@ jobs:
         run: |
           gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"
           mkdir -p "$ARGOS_DATA_DIR/fichas" && gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
+          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" || echo "nenhuma auditoria ainda"
 
       - name: Exportar o painel
         run: python deploy/github/exportar_painel.py site
