@@ -320,6 +320,9 @@ def criar_servidor(caminho_db: Path, porta: int,
                 if partes == ["api", "cmd"]:   # fundo real do diagrama cor-magnitude (Gaia DR3, estrelas próximas)
                     return self._enviar((PAGINA.parent / "dados" / "cmd_fundo.json").read_bytes(),
                                         "application/json; charset=utf-8")
+                if partes == ["api", "hr"]:    # posição das estrelas analisadas no diagrama (deploy/github/hr.py)
+                    arq = caminho_db.parent / "hr.json"
+                    return self._enviar(arq.read_bytes() if arq.exists() else b'{"estrelas": {}}', "application/json; charset=utf-8")
                 if partes == ["api", "estudos"]:
                     from argos.estudo import listar_dossies
                     return self._json(listar_dossies(caminho_db.parent / "estudos"))

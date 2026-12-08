@@ -74,6 +74,12 @@ jobs:
           EOF
           gh release upload dados "$ARGOS_DATA_DIR/argos.db" --clobber
 
+      # Posição de cada estrela analisada no diagrama cor-magnitude (incremental: só consulta as novas).
+      - name: Atualizar o diagrama HR
+        run: |
+          gh release download dados --pattern hr.json --dir "$ARGOS_DATA_DIR" || echo "primeira vez"
+          python deploy/github/hr.py "$ARGOS_DATA_DIR/argos.db" "$ARGOS_DATA_DIR/hr.json" && gh release upload dados "$ARGOS_DATA_DIR/hr.json" --clobber || echo "diagrama HR não atualizado nesta rodada"
+
       # Os dossiês dos estudos sob demanda vivem em outra release; sem isto o painel os perderia.
       - name: Baixar os estudos já feitos
         run: gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"

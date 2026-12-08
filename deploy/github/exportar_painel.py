@@ -92,6 +92,8 @@ def main() -> None:
         (api / "estudo" / f"{e['tic']}.json").write_bytes((pasta_estudos / f"TIC_{e['tic']}.json").read_bytes())
     print(f"{len(lista)} estudo(s) publicados")
 
+    hr = cfg.diretorio_dados / "hr.json"
+    (api / "hr.json").write_bytes(hr.read_bytes() if hr.exists() else b'{"estrelas": {}}')
     (api / "cmd.json").write_bytes((painel.PAGINA.parent / "dados" / "cmd_fundo.json").read_bytes())
 
     html = painel.PAGINA.read_text(encoding="utf-8")

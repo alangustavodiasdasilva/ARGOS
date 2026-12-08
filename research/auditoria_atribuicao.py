@@ -81,6 +81,10 @@ def auditar(db: Path, saida: Path, fatia: tuple[int, int], maximo: int | None) -
             pix = r.como_dict()
         except Exception as e:  # noqa: BLE001 — falha vira inconclusivo com o motivo, nunca "no alvo"
             pix = {"veredito": "pixels_inconclusivo", "motivo": f"análise falhou ({type(e).__name__}: {str(e)[:200]})", "setores": []}
+        if pix["veredito"] == "pixels_inconclusivo" and (pix.get("erro") or "análise falhou" in (pix.get("motivo") or "")):
+            # falha de acesso (MAST fora do ar, tempo esgotado) não é resultado: fica para a próxima execução
+            print(f"TIC {a['tic']}: falha de acesso, será tentada de novo ({(pix.get('erro') or pix.get('motivo'))[:120]})", flush=True)
+            continue
         reg = {k: a[k] for k in ("tic", "analise_id", "grupo", "periodo_d", "snr", "amplitude", "crowdsap", "setores",
                                  "pico_a_pico", "registros_alvo", "registros_vizinhos")}
         reg.update({"tmag": a["info"]["tmag"], "ra": a["info"]["ra"], "dec": a["info"]["dec"], "pixels": pix,
