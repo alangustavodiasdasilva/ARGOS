@@ -33,7 +33,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-GRUPOS = ("conhecida", "contaminada")
+GRUPOS = ("candidata_nova", "conhecida", "contaminada")     # candidatas primeiro: são as que mais dependem dos pixels
 VEREDITOS = ("pixels_no_alvo", "pixels_em_vizinha", "pixels_fora_do_alvo", "pixels_inconclusivo")
 
 
@@ -45,7 +45,7 @@ def alvos(db: Path) -> list[dict]:
             "SELECT an.id, an.tic, an.status, an.periodo_d, an.snr, an.amplitude, an.setores, an.crowdsap, an.resultados_json, "
             "al.ra, al.dec, al.tmag, al.pmra, al.pmdec FROM analises an JOIN alvos al ON al.tic=an.tic "
             f"WHERE an.status IN ({','.join('?' * len(GRUPOS))}) AND an.periodo_d IS NOT NULL "
-            "AND an.id IN (SELECT MAX(id) FROM analises GROUP BY tic) ORDER BY an.tic", GRUPOS):
+            "AND an.id IN (SELECT MAX(id) FROM analises GROUP BY tic) ORDER BY (an.status != 'candidata_nova'), an.tic", GRUPOS):
         res = json.loads(a["resultados_json"] or "{}")
         cruz = res.get("cruzamento") or {}
         dob = [x for x in (res.get("desenho") or {}).get("dobrada", []) if x is not None]
