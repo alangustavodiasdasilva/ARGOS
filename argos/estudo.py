@@ -7,6 +7,8 @@ pedido por uma pessoa para uma estrela específica e sempre faz tudo:
 2. baixa e analisa as curvas de luz do TESS (até `SETORES_ESTUDO` setores);
 3. consulta os catálogos de variáveis — sempre, haja sinal ou não;
 4. conta as vizinhas no Gaia DR4 que poderiam produzir o sinal;
+6. monta a ficha física e química da estrela (`argos.ficha`): distância, parâmetros, poeira,
+   movimento, indícios de binária, composição química e raios X;
 5. busca a mesma estrela em outros instrumentos e, se o TESS deu um período, testa-o em cada
    um deles (mesmo teste da confirmação: `argos.confirmacao.testar_frequencia`).
 
@@ -67,6 +69,7 @@ def _linha_tic(l, sep: float | None = None) -> dict:
 
     return {"tic": int(l["ID"]), "ra": num(l["ra"]), "dec": num(l["dec"]), "tmag": num(l["Tmag"]),
             "teff": num(l["Teff"]), "logg": num(l["logg"]), "pmra": num(l["pmRA"]), "pmdec": num(l["pmDEC"]),
+            "rad": num(l["rad"]), "mass": num(l["mass"]), "lum": num(l["lum"]), "ebv": num(l["ebv"]),
             "sep_clique_arcsec": sep}
 
 
@@ -298,6 +301,16 @@ def estudar(cfg: Config, tic: int | None = None, ra: float | None = None, dec: f
         etapa(f"TIC {tic}: buscando a estrela em {nome}")
         fontes.append(_avaliar(nome, obter, f0, meia, amp, cfg))
     dossie["fontes"] = fontes
+
+    # ---- ficha física e química (catálogos públicos; não entra na leitura da variabilidade) ----
+    try:
+        from argos.ficha import montar
+        dossie["ficha"] = montar(alvo, cfg, final.periodo_adotado if tem_sinal else None,
+                                 ao_avancar=lambda t: etapa(f"TIC {tic}: ficha — {t}"))
+    except Exception as e:  # noqa: BLE001 — a ficha é complementar: falha aqui não derruba o estudo
+        log.exception(f"TIC {tic}: falha ao montar a ficha")
+        dossie["ficha"] = {"identificacao": {"encontrada": False, "motivo": f"falha: {type(e).__name__}: {str(e)[:160]}"},
+                           "erros_de_acesso": {}}
 
     # ---- leitura final ------------------------------------------------------
     dossie["leitura"] = _leitura(res, cruz, viz, fontes, decidir_status)

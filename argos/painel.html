@@ -1135,6 +1135,67 @@ function blocoFourier(fo) {
     fo.observacao ? el("p", { class: "texto-situ", style: "margin-top:10px", text: maiuscula(fo.observacao) + "." }) : null,
     el("p", { class: "rot", style: "margin-top:10px", text: "Série em cossenos, em magnitudes, na banda do TESS. Tabelas publicadas em V ou I, ou em senos, não valem direto para comparação. A incerteza é a formal do ajuste e é otimista com ruído correlacionado." }));
 }
+/* Ficha física e química: o que outros levantamentos já mediram da mesma estrela. */
+function blocosFicha(fi) {
+  if (!fi) return [];
+  const id = fi.identificacao || {};
+  if (!id.encontrada) return [bloco("Ficha da estrela", el("p", { class: "texto-situ", text: "Não montada: " + texto(id.motivo || "estrela não identificada no Gaia DR4") + "." }))];
+  const par2 = (k, v) => v == null ? null : el("div", { class: "par" }, el("dt", { text: k }), el("dd", { class: "num", text: v }));
+  /* Mesma grandeza em fontes independentes: mediana e a faixa entre elas (a incerteza honesta). */
+  const faixa = (d, casas, un = "") => !d || !d.n ? null : d.n === 1 ? `${fmt(d.mediana, casas)}${un} (1 fonte)` : `${fmt(d.mediana, casas)}${un} (de ${fmt(d.minimo, casas)} a ${fmt(d.maximo, casas)}, ${d.n} fontes)`;
+  const dx = fi.distancia || {}, br = fi.brilho || {}, pa = fi.parametros || {}, po = fi.poeira || {}, mv = fi.movimento || {}, bi = fi.binaridade || {}, q = fi.quimica || {}, rx = fi.raios_x || {};
+  const bj = dx.bailer_jones, ate = po.ate_a_estrela || {}, tot = po.coluna_total || {}, g = q.gaia_dr4 || {}, ha = g.h_alfa || {};
+  const nota = t => el("p", { class: "rot", style: "margin-top:10px", text: t });
+  const blocos = [];
+  blocos.push(bloco("Que estrela é esta", el("dl", {},
+      par2("Distância", dx.adotada_pc == null ? "sem medida confiável" : `${fmtSig(dx.adotada_pc, 4)} pc (${fmtSig(dx.adotada_pc * 3.2616, 4)} anos-luz)${bj && bj.r_lo_geo != null ? ` · de ${fmtSig(bj.r_lo_geo, 4)} a ${fmtSig(bj.r_hi_geo, 4)} pc` : ""}`),
+      par2("Brilho intrínseco (M_G)", br.M_G == null ? null : fmt(br.M_G, 2) + (br.observacao ? " · sem correção de poeira" : "")),
+      par2("Classe pela gravidade", pa.classe_por_logg),
+      par2("Temperatura", faixa(pa.teff_K, 0, " K")), par2("Raio", faixa(pa.raio_Rsol, 2, " R☉")),
+      par2("Luminosidade", faixa(pa.luminosidade_Lsol, 3, " L☉")), par2("Massa", faixa(pa.massa_Msol, 2, " M☉")),
+      par2("Idade", faixa(pa.idade_Gano, 1, " bilhões de anos")), par2("Gravidade (log g)", faixa(pa.logg, 2))),
+    bi.aviso ? el("p", { class: "aviso-erro", style: "margin-top:10px", text: bi.aviso + "." }) : null,
+    nota(`Gaia DR4 ${id.gaia_dr4_source_id}, casada a ${fmt(id.sep_j2000_arcsec, 2)}″ da posição do TIC na época 2000. Distância: ${dx.origem || "—"}. A faixa entre parênteses é a diferença entre fontes independentes, não um erro formal.`)));
+  blocos.push(bloco("Movimento e companhia", el("dl", {},
+      par2("Movimento próprio", mv.mov_proprio_mas_ano == null ? null : `${fmtSig(mv.mov_proprio_mas_ano, 4)} mas/ano`),
+      par2("Velocidade no céu", mv.v_tangencial_km_s == null ? null : `${fmt(mv.v_tangencial_km_s, 1)} km/s`),
+      par2("Velocidade radial", mv.v_radial_km_s == null ? null : `${fmtSinal(mv.v_radial_km_s, 1)} km/s`),
+      par2("Velocidade no espaço", mv.v_espacial_km_s == null ? null : `${fmt(mv.v_espacial_km_s, 1)} km/s`),
+      par2("RUWE", bi.ruwe == null ? null : fmt(bi.ruwe, 2)),
+      par2("Órbita medida pelo Gaia", bi.orbita && bi.orbita.period != null ? `P = ${fmtSig(bi.orbita.period, 7)} d · ${bi.orbita.solution_type || ""}` : null),
+      par2("Período do TESS × orbital", bi.periodo_tess_vs_orbital),
+      par2("Massas das componentes", bi.massas_Msol && bi.massas_Msol.m1 != null ? `${fmt(bi.massas_Msol.m1, 3)} e ${fmt(bi.massas_Msol.m2, 3)} M☉` : null)),
+    ...((bi.indicios || []).length ? bi.indicios.map(t => el("p", { class: "texto-situ", style: "margin-top:8px", text: "• " + maiuscula(texto(t)) + "." }))
+      : [el("p", { class: "texto-situ", style: "margin-top:8px", text: "Nenhum indício de companheira nos dados do Gaia DR4. Isso não prova que a estrela é isolada." })])));
+  blocos.push(bloco("Poeira no caminho da luz", el("dl", {},
+      par2("Extinção até a estrela (A_G)", ate.A_G_mag == null ? null : `${fmt(ate.A_G_mag, 3)} mag`),
+      par2("Avermelhamento E(B−V), Gaia", ate.E_B_V_gaia == null ? null : fmt(ate.E_B_V_gaia, 3)),
+      par2("Avermelhamento E(B−V), TIC", ate.E_B_V_tic == null ? null : fmt(ate.E_B_V_tic, 3)),
+      par2("Poeira total na direção (SFD)", tot.ebv_sf2011 == null ? null : `E(B−V) = ${fmt(tot.ebv_sf2011, 3)}`)),
+    nota("O mapa SFD soma toda a poeira da Galáxia naquela direção; para estrela próxima é só um limite superior. Nenhuma destas fontes mede o gás diretamente.")));
+  const elems = g.elementos || [], outras = [["LAMOST DR11", q.lamost_dr11], ["APOGEE DR17", q.apogee_dr17], ["GALAH DR4", q.galah_dr4]];
+  blocos.push(bloco("Composição química",
+    el("dl", {},
+      par2("Metalicidade", faixa(q.metalicidade_entre_fontes, 2, " dex")),
+      par2("[M/H] Gaia DR4", g.metalicidade_MH == null ? null : `${fmtSinal(g.metalicidade_MH, 2)} · calibrado ${fmtSinal(g.metalicidade_MH_calibrada, 2)}`),
+      par2("[α/Fe] Gaia DR4", g.alfa_Fe == null ? null : fmtSinal(g.alfa_Fe, 2)),
+      ...elems.map(e => par2(`${e.elemento}${e.firme ? "" : " (frágil)"}`, `${fmtSinal(e.valor, 2)}${e.inferior != null ? ` · de ${fmtSinal(e.inferior, 2)} a ${fmtSinal(e.superior, 2)}` : ""} · ${e.n_linhas ?? "?"} linha(s)`)),
+      par2("H-alfa", ha.largura_equivalente_nm == null ? null : `${fmtSinal(ha.largura_equivalente_nm, 3)} nm · ${ha.largura_equivalente_nm < 0 ? "emissão" : "absorção"}${ha.probabilidade_de_emissao != null ? ` · prob. de emissão ${fmt(ha.probabilidade_de_emissao * 100, 0)} %` : ""}`),
+      par2("Classe de emissão", g.classe_de_emissao), par2("Índice de atividade (Ca II)", g.indice_de_atividade_nm == null ? null : `${fmtSig(g.indice_de_atividade_nm, 2)} nm`),
+      ...outras.map(([n, o]) => o == null ? par2(n, "consulta falhou") : !o.observada ? par2(n, "estrela não observada") : par2(n, `[Fe/H] ${fmtSinal(o.Fe_H, 2)} · ${fmt(o.teff_K, 0)} K${o.tipo_espectral ? " · " + o.tipo_espectral : ""}${(o.elementos || []).length ? ` · ${o.elementos.length} elementos` : ""}`)),
+      ...outras.flatMap(([n, o]) => (o && o.elementos || []).map(e => par2(`${e.elemento} · ${n}`, fmtSinal(e.valor, 2) + (e.erro != null ? ` ± ${fmt(e.erro, 2)}` : ""))))),
+    g.metalicidade_MH == null && !elems.length ? el("p", { class: "texto-situ", style: "margin-top:8px", text: "O Gaia DR4 não tem espectro RVS analisado desta estrela." }) : null,
+    g.metalicidade_MH != null && !g.parametros_sem_ressalva ? el("p", { class: "texto-situ", style: "margin-top:8px", text: `Qualidade do ajuste do Gaia com ressalvas (flags ${g.qualidade_parametros}; “0” é o melhor).` }) : null,
+    nota("Abundâncias da atmosfera da estrela, em dex relativos ao Sol (0 = igual ao Sol; +0,3 = o dobro), medidas por outros levantamentos no espectro médio. O ARGOS não mede espectros. “Frágil” = medida apoiada em uma linha só. Em pulsantes de grande amplitude estes números são suspeitos.")));
+  const ro = rx.rosat, er = rx.erosita;
+  blocos.push(bloco("Raios X", el("dl", {},
+      par2("ROSAT (céu inteiro)", ro == null ? "consulta falhou" : ro.detectada ? `${fmtSig(ro.taxa_ct_s, 3)} contagens/s · a ${fmt(ro.sep_arcsec, 1)}″ · ${ro.nome}` : `sem fonte a menos de ${fmt(ro.raio_busca_arcsec, 0)}″`),
+      par2("eROSITA DR1", er == null ? "consulta falhou" : !er.coberta ? "sem cobertura nesta região" : er.detectada ? `fluxo ${fmtSig(er.fluxo_erg_cm2_s, 3)} erg/cm²/s${er.L_X_erg_s ? ` · L_X = ${fmtSig(er.L_X_erg_s, 2)} erg/s` : ""}${er.log_LX_Lbol != null ? ` · log(L_X/L_bol) = ${fmt(er.log_LX_Lbol, 2)}` : ""}` : "coberta, sem detecção")),
+    nota("Emissão em raios X indica atividade magnética (estrela jovem, de rotação rápida ou binária próxima). O ROSAT localiza a fonte com erro de 10 a 30″: em campo cheio a associação pode ser com uma vizinha.")));
+  const falhas = Object.keys(fi.erros_de_acesso || {});
+  if (falhas.length) blocos.push(el("p", { class: "aviso-erro", style: "margin:12px 4px", text: `Consultas que falharam (não significam ausência): ${falhas.join(", ")}.` }));
+  return blocos;
+}
 async function abrirEstudo(tic) {
   const jaAberto = document.body.classList.contains("rel-aberto"), meu = ++pedido;
   if (!jaAberto) { focoAntes = document.activeElement; rolagemAntes = scrollY; }
@@ -1181,6 +1242,7 @@ async function abrirEstudo(tic) {
         ...(falhas.length ? [el("p", { class: "aviso-erro", text: `Falharam: ${falhas.map(q => CATALOGO[q.catalogo] || q.catalogo).join(", ")}.` })] : []),
         ...((c.registros_vizinhos || []).length ? [el("p", { class: "rot", style: "margin-top:8px", text: `Variáveis catalogadas na vizinhança (até 42″): ${c.registros_vizinhos.map(reg).join("  |  ")}` })] : [])),
       bloco("Vizinhança no Gaia DR4", el("p", { class: "texto-situ", text: texto((d.vizinhanca || {}).resumo || "—") })),
+      ...blocosFicha(d.ficha),
       el("div", { class: "hud rastro", text: `Estudo de ${new Date(d.gerado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · ${a.escolha || ""}` })));
   if (!jaAberto) $("rel").focus({ preventScroll: true });
   if (a.ra != null) irPara(a.ra, a.dec, 0.06);
