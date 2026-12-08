@@ -56,6 +56,12 @@ jobs:
           python -c "import sqlite3,os; c=sqlite3.connect(os.environ['ARGOS_DATA_DIR']+'/argos.db'); print(c.execute('SELECT COUNT(*) FROM analises').fetchone()[0])" > antes.txt
           echo "Análises no banco baixado: $(cat antes.txt)"
 
+      # Candidata marcada sem análise de pixels e já examinada pela auditoria: vale a regra de sempre.
+      - name: Rever as candidatas com os pixels da auditoria
+        run: |
+          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" || echo "nenhuma auditoria ainda"
+          python deploy/github/aplicar_auditoria.py "$ARGOS_DATA_DIR/argos.db" "$ARGOS_DATA_DIR/auditoria"
+
       - name: Rodada de varredura
         env:
           MINUTOS: ${{ github.event.inputs.minutos || '300' }}
@@ -99,7 +105,7 @@ jobs:
         run: |
           gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"
           mkdir -p "$ARGOS_DATA_DIR/fichas" && gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
-          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" || echo "nenhuma auditoria ainda"
+          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" --clobber || echo "nenhuma auditoria ainda"
 
       - name: Exportar o painel
         run: python deploy/github/exportar_painel.py site
