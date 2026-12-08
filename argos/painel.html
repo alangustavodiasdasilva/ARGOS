@@ -601,7 +601,9 @@ function porFundo(id) {
       $("aviso-mapa-txt").textContent = "O servidor do CDS não está entregando a imagem da Via Láctea; o mapa está usando o levantamento óptico DSS2, que no céu inteiro aparece como um mosaico de placas. As marcas continuam nas posições corretas.";
       return;
     }
-    $("aviso-mapa").hidden = ok;
+    $("aviso-mapa").hidden = ok && id !== "CDS/P/TESS/2yr";
+    // A imagem do TESS no CDS cobre só os dois primeiros anos da missão: sem este aviso, as faixas sem imagem parecem defeito.
+    if (ok && id === "CDS/P/TESS/2yr") $("aviso-mapa-txt").textContent = "Esta imagem é do TESS nos dois primeiros anos da missão. As áreas lisas, sem estrelas, são regiões que o satélite ainda não tinha observado, e não uma falha do mapa.";
     if (!ok) $("aviso-mapa-txt").textContent = `O servidor de imagens do CDS não respondeu para o fundo “${NOME_FUNDO[id] || id}”; o mapa pode ficar escuro. As marcas continuam nas posições corretas.`; };
   let camada = id;
   try { camada = A.HiPS(id, { successCallback: () => retorno(true), errorCallback: () => retorno(false) }); } catch (e) { camada = id; }
