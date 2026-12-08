@@ -226,5 +226,47 @@ def pixels(alvo: str = typer.Option(..., "--alvo", help='Ex.: "TIC 199574208"'),
     typer.echo(f"Relatório: {pasta}")
 
 
+@app.command()
+def arquivo(caminho: Path = typer.Option(..., "--caminho", help="Tabela de texto com tempo e brilho (CSV, TSV ou colunas)"),
+            instrumento: str = typer.Option("não informado", help='De onde vêm os dados, ex.: "Kepler", "ZTF", "Roman"'),
+            col_tempo: Optional[str] = typer.Option(None, help="Nome da coluna de tempo (padrão: reconhece sozinho)"),
+            col_brilho: Optional[str] = typer.Option(None, help="Nome da coluna de fluxo ou magnitude"),
+            col_erro: Optional[str] = typer.Option(None, help="Nome da coluna de erro"),
+            magnitudes: Optional[bool] = typer.Option(None, "--magnitudes/--fluxo", help="Força a leitura do brilho como magnitude ou fluxo"),
+            config: Optional[Path] = typer.Option(None)):
+    """Busca de períodos numa curva de luz de QUALQUER instrumento (não é candidata: sem testes de contaminação)."""
+    import json
+
+    from argos.config import RAIZ_PROJETO
+    from argos.externa import FormatoInvalido, analisar_arquivo
+
+    cfg = _iniciar(config)
+    try:
+        r = analisar_arquivo(caminho, cfg, instrumento, col_tempo=col_tempo, col_brilho=col_brilho, col_erro=col_erro,
+                             magnitudes=magnitudes)
+    except FormatoInvalido as e:
+        typer.echo(f"Arquivo não aceito: {e}")
+        raise typer.Exit(2)
+    am, arq = r["amostragem"], r["arquivo"]
+    typer.echo(f"{arq['nome']} ({instrumento}): {am['n_pontos']} medidas em {am['baseline_d']:.1f} dias, "
+               f"cadência mediana {am['cadencia_mediana_d'] * 1440:.1f} min, cobertura {100 * am['cobertura']:.0f}%")
+    for o in arq["observacoes"] + r["notas"]:
+        typer.echo(f"  obs.: {o}")
+    if r["situacao"] == "sinal":
+        typer.echo(f"Sinal: P = {r['periodo_d']:.6f} ± {r['sigma_periodo_d']:.2g} d, amplitude {r['amplitude']:.3g}, S/N {r['snr']:.1f}")
+        fo = r["fourier"]
+        if fo.get("medido") and fo.get("R21") is not None:
+            typer.echo(f"Forma: R21 = {fo['R21']:.3f}, phi21 = {fo['phi21']:.2f} rad")
+    else:
+        typer.echo("Nenhum sinal periódico acima dos limiares.")
+    for i in r["indicadores"]:
+        typer.echo(f"  [{i['nivel']}] {i['descricao']}")
+    pasta = RAIZ_PROJETO / "reports" / "externo"
+    pasta.mkdir(parents=True, exist_ok=True)
+    saida = pasta / (Path(caminho).stem + ".json")
+    saida.write_text(json.dumps(r, ensure_ascii=False, default=str), encoding="utf-8")
+    typer.echo(f"Resultado completo: {saida}")
+
+
 if __name__ == "__main__":
     app()
