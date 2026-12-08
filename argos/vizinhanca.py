@@ -52,7 +52,9 @@ def consultar_vizinhas(ra: float, dec: float, pm_mas_ano: float | None, tmag: fl
     sql = ("SELECT source_id, ra, dec, phot_g_mean_mag, bp_rp, phot_variable_flag, ruwe, pmra, pmdec "
            f"FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT('ICRS', ra, dec), "
            f"CIRCLE('ICRS', {ra}, {dec}, {(raio + desloc) / 3600.0}))")
-    job = Gaia.launch_job(sql)
+    # Assíncrono: o modo síncrono corta em 2000 linhas, e em campos densos (LMC, plano da Galáxia)
+    # isso devolvia um subconjunto arbitrário das fontes (alvo às vezes "não identificado").
+    job = Gaia.launch_job_async(sql)
     t = job.get_results()
 
     def num(v):
@@ -66,7 +68,7 @@ def consultar_vizinhas(ra: float, dec: float, pm_mas_ano: float | None, tmag: fl
             continue
         r, d = float(l["ra"]), float(l["dec"])
         fontes.append({"source_id": str(l["source_id"]), "ra": r, "dec": d, "g_mag": g, "bp_rp": num(l["bp_rp"]),
-                       "ruwe": num(l["ruwe"]),
+                       "ruwe": num(l["ruwe"]), "pmra": num(l["pmra"]), "pmdec": num(l["pmdec"]),
                        "variavel": None if np.ma.is_masked(l["phot_variable_flag"]) else str(l["phot_variable_flag"]).strip(),
                        "_sep_tic": float(np.hypot((r - ra) * cosd, d - dec) * 3600.0)})
     if not fontes:

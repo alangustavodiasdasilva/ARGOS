@@ -1,0 +1,22 @@
+Validação da análise de pixels — 2026-12-08T02:32:26.301368+00:00
+[A] RR Lyr (TIC 159717514): esperado pixels_inconclusivo, obtido pixels_inconclusivo -> OK
+     S14: fonte provavelmente saturada no recorte: o alvo (G = 7.65); a PRF não modela a saturação e a posição ajustada não é confiável | atenção: critério estrito falhou (nenhuma fonte Gaia DR4 de brilho compatível a menos de 6.9" da posição do TIC); identificado com 6.0" e 99.0 mag
+[A] CM Dra (TIC 199574208): esperado pixels_no_alvo, obtido pixels_no_alvo -> OK
+     S16: fonte do sinal a 1.2" do alvo (σ ≈ 2.1", jackknife, 8 blocos): compatível com o alvo e com nenhuma vizinha capaz
+[A] AE UMa (TIC 357132618): esperado pixels_no_alvo, obtido pixels_no_alvo -> OK
+     S21: fonte do sinal a 1.4" do alvo (σ ≈ 2.1", jackknife, 11 blocos): compatível com o alvo e com nenhuma vizinha capaz
+[A] WASP-18 (TIC 100100827): esperado pixels_no_alvo, obtido pixels_no_alvo -> OK
+     S2: fonte do sinal a 0.5" do alvo (σ ≈ 2.3", jackknife, 8 blocos): compatível com o alvo e com nenhuma vizinha capaz
+[A] AU Mic (TIC 441420236): esperado pixels_no_alvo, obtido pixels_no_alvo -> OK
+     S1: fonte do sinal a 1.1" do alvo (σ ≈ 2.6", formal×inflação, 2 blocos): compatível com o alvo e com nenhuma vizinha capaz
+[B] vizinha de RR Lyr (TIC 1882442916, 30"): esperado pixels_inconclusivo, obtido pixels_inconclusivo -> OK
+     S14: fonte provavelmente saturada no recorte: Gaia 2125982599343482624 (G = 7.65); a PRF não modela a saturação e a posição ajustada não é confiável
+[B] vizinha de CM Dra (TIC 199574205, 85"): esperado pixels_em_vizinha, obtido pixels_em_vizinha -> OK
+     S16: fonte do sinal a 114.0" do alvo (σ ≈ 2.1", jackknife, 8 blocos): incompatível com o alvo (χ² = 2965.0) e compatível com Gaia 1431176943768690816 (G = 11.51, a 2.0" da fonte ajustada)
+[B] vizinha de AE UMa (TIC 357132620, 88"): esperado pixels_em_vizinha, obtido pixels_em_vizinha -> OK
+     S21: fonte do sinal a 86.8" do alvo (σ ≈ 2.1", jackknife, 8 blocos): incompatível com o alvo (χ² = 1851.3) e compatível com Gaia 815052821322019200 (G = 16.21, a 1.4" da fonte ajustada)
+[C] HD 268687 S1: esperado pixels_em_vizinha, obtido pixels_em_vizinha -> OK
+     S1: fonte do sinal a 21.1" do alvo (σ ≈ 3.7", jackknife, 6 blocos): incompatível com o alvo (χ² = 37.9) e compatível com Gaia 4655369581072232320 (G = 16.02, a 6.7" da fonte ajustada)
+[C] HD 269787 S28: esperado pixels_em_vizinha, obtido pixels_em_vizinha -> OK
+     S28: fonte do sinal a 33.7" do alvo (σ ≈ 2.4", jackknife, 8 blocos): incompatível com o alvo (χ² = 207.9) e compatível com Gaia 4660246572283690112 (G = 14.80, a 0.7" da fonte ajustada)
+Aprovados: 10 de 10

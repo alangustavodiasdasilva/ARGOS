@@ -1,0 +1,162 @@
+[
+ {
+  "grupo": "A",
+  "caso": "RR Lyr (TIC 159717514)",
+  "esperado": "pixels_inconclusivo",
+  "obtido": "pixels_inconclusivo",
+  "aprovado": true,
+  "motivo": "S14: fonte provavelmente saturada no recorte: o alvo (G = 7.65); a PRF não modela a saturação e a posição ajustada não é confiável | atenção: critério estrito falhou (nenhuma fonte Gaia DR4 de brilho compatível a menos de 6.9\" da posição do TIC); identificado com 6.0\" e 99.0 mag",
+  "origem_conhecida": null,
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\RR_Lyr_(TIC_159717514)"
+ },
+ {
+  "grupo": "A",
+  "caso": "CM Dra (TIC 199574208)",
+  "esperado": "pixels_no_alvo",
+  "obtido": "pixels_no_alvo",
+  "aprovado": true,
+  "motivo": "S16: fonte do sinal a 1.2\" do alvo (σ ≈ 2.1\", jackknife, 8 blocos): compatível com o alvo e com nenhuma vizinha capaz",
+  "origem_conhecida": null,
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\CM_Dra_(TIC_199574208)"
+ },
+ {
+  "grupo": "A",
+  "caso": "AE UMa (TIC 357132618)",
+  "esperado": "pixels_no_alvo",
+  "obtido": "pixels_no_alvo",
+  "aprovado": true,
+  "motivo": "S21: fonte do sinal a 1.4\" do alvo (σ ≈ 2.1\", jackknife, 11 blocos): compatível com o alvo e com nenhuma vizinha capaz",
+  "origem_conhecida": null,
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\AE_UMa_(TIC_357132618)"
+ },
+ {
+  "grupo": "A",
+  "caso": "WASP-18 (TIC 100100827)",
+  "esperado": "pixels_no_alvo",
+  "obtido": "pixels_no_alvo",
+  "aprovado": true,
+  "motivo": "S2: fonte do sinal a 0.5\" do alvo (σ ≈ 2.3\", jackknife, 8 blocos): compatível com o alvo e com nenhuma vizinha capaz",
+  "origem_conhecida": null,
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\WASP-18_(TIC_100100827)"
+ },
+ {
+  "grupo": "A",
+  "caso": "AU Mic (TIC 441420236)",
+  "esperado": "pixels_no_alvo",
+  "obtido": "pixels_no_alvo",
+  "aprovado": true,
+  "motivo": "S1: fonte do sinal a 1.1\" do alvo (σ ≈ 2.6\", formal×inflação, 2 blocos): compatível com o alvo e com nenhuma vizinha capaz",
+  "origem_conhecida": null,
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\AU_Mic_(TIC_441420236)"
+ },
+ {
+  "grupo": "B",
+  "caso": "vizinha de RR Lyr (TIC 1882442916, 30\")",
+  "esperado": "pixels_inconclusivo",
+  "obtido": "pixels_inconclusivo",
+  "aprovado": true,
+  "motivo": "S14: fonte provavelmente saturada no recorte: Gaia 2125982599343482624 (G = 7.65); a PRF não modela a saturação e a posição ajustada não é confiável",
+  "origem_conhecida": null,
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\vizinha_de_RR_Lyr_(TIC_1882442916,_30)"
+ },
+ {
+  "grupo": "B",
+  "caso": "vizinha de CM Dra (TIC 199574205, 85\")",
+  "esperado": "pixels_em_vizinha",
+  "obtido": "pixels_em_vizinha",
+  "aprovado": true,
+  "motivo": "S16: fonte do sinal a 114.0\" do alvo (σ ≈ 2.1\", jackknife, 8 blocos): incompatível com o alvo (χ² = 2965.0) e compatível com Gaia 1431176943768690816 (G = 11.51, a 2.0\" da fonte ajustada)",
+  "origem_conhecida": [
+   {
+    "setor": 16,
+    "origem_leste_norte": [
+     -56.71510440748783,
+     100.71132624419477
+    ],
+    "fonte_leste_norte": [
+     -56.848912812589816,
+     98.79616846869322
+    ],
+    "dist_arcsec": 1.9198265531917065,
+    "chi2": 0.8576741964984814,
+    "compativel": true
+   }
+  ],
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\vizinha_de_CM_Dra_(TIC_199574205,_85)"
+ },
+ {
+  "grupo": "B",
+  "caso": "vizinha de AE UMa (TIC 357132620, 88\")",
+  "esperado": "pixels_em_vizinha",
+  "obtido": "pixels_em_vizinha",
+  "aprovado": true,
+  "motivo": "S21: fonte do sinal a 86.8\" do alvo (σ ≈ 2.1\", jackknife, 8 blocos): incompatível com o alvo (χ² = 1851.3) e compatível com Gaia 815052821322019200 (G = 16.21, a 1.4\" da fonte ajustada)",
+  "origem_conhecida": [
+   {
+    "setor": 21,
+    "origem_leste_norte": [
+     22.161172001204083,
+     85.21920617624801
+    ],
+    "fonte_leste_norte": [
+     22.163268884494677,
+     83.8799496688922
+    ],
+    "dist_arcsec": 1.339258148907232,
+    "chi2": 0.44323572783048115,
+    "compativel": true
+   }
+  ],
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\vizinha_de_AE_UMa_(TIC_357132620,_88)"
+ },
+ {
+  "grupo": "C",
+  "caso": "HD 268687 S1",
+  "esperado": "pixels_em_vizinha",
+  "obtido": "pixels_em_vizinha",
+  "aprovado": true,
+  "motivo": "S1: fonte do sinal a 21.1\" do alvo (σ ≈ 3.7\", jackknife, 6 blocos): incompatível com o alvo (χ² = 37.9) e compatível com Gaia 4655369581072232320 (G = 16.02, a 6.7\" da fonte ajustada)",
+  "origem_conhecida": [
+   {
+    "setor": 1,
+    "origem_leste_norte": [
+     11.471711042092565,
+     -14.954362245367747
+    ],
+    "fonte_leste_norte": [
+     17.462725491574368,
+     -11.923947943995515
+    ],
+    "dist_arcsec": 6.71384129778632,
+    "chi2": 3.435265148431372,
+    "compativel": true
+   }
+  ],
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\HD_268687_S1"
+ },
+ {
+  "grupo": "C",
+  "caso": "HD 269787 S28",
+  "esperado": "pixels_em_vizinha",
+  "obtido": "pixels_em_vizinha",
+  "aprovado": true,
+  "motivo": "S28: fonte do sinal a 33.7\" do alvo (σ ≈ 2.4\", jackknife, 8 blocos): incompatível com o alvo (χ² = 207.9) e compatível com Gaia 4660246572283690112 (G = 14.80, a 0.7\" da fonte ajustada)",
+  "origem_conhecida": [
+   {
+    "setor": 28,
+    "origem_leste_norte": [
+     -32.95804791856974,
+     7.791619737963629
+    ],
+    "fonte_leste_norte": [
+     -32.59493367935273,
+     8.451727989089697
+    ],
+    "dist_arcsec": 0.7533889127979427,
+    "chi2": 0.10405854235660061,
+    "compativel": true
+   }
+  ],
+  "pasta": "C:\\Users\\alang\\OneDrive\\Desktop\\ARGOS\\reports\\validacao_pixels\\20261208T022234\\HD_269787_S28"
+ }
+]

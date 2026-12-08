@@ -17,6 +17,7 @@ dependencies = [
     "pandas>=2.0",
     "matplotlib>=3.8",
     "typer>=0.12",
+    "TESS_PRF>=0.1.3",   # modelos de PRF do TESS (análise de pixels)
 ]
 
 [project.optional-dependencies]

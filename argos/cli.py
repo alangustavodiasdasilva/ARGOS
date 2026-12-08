@@ -190,5 +190,41 @@ def diagnostico(config: Optional[Path] = typer.Option(None)):
             typer.echo(f"  {chave}: FALHA DE INTEGRIDADE — {e}")
 
 
+@app.command()
+def pixels(alvo: str = typer.Option(..., "--alvo", help='Ex.: "TIC 199574208"'),
+           setores: Optional[str] = typer.Option(None, help="Setores (padrão: os das curvas locais)"),
+           periodo: Optional[float] = typer.Option(None, help="Período em dias (padrão: o medido pelo pipeline)"),
+           config: Optional[Path] = typer.Option(None)):
+    """Análise de pixels (TPF/FFI): o sinal vem da estrela-alvo ou de uma vizinha?"""
+    from datetime import datetime, timezone
+
+    from argos.config import RAIZ_PROJETO
+    from argos.pixels import figura, gravar_json, investigar
+
+    cfg = _iniciar(config)
+    tic = int(alvo.upper().replace("TIC", "").strip())
+    lista = _setores(setores)
+    pico = None
+    if periodo is None or not lista:
+        from argos.pipeline import analisar_alvo
+        from argos.varredura import dados_para_desenho, pico_a_pico
+
+        res = analisar_alvo(f"TIC {tic}", cfg, lista, "ls")
+        if res.final is None or not res.final.periodo_adotado:
+            typer.echo(f"Sem sinal detectado nas curvas locais ({res.justificativa}); informe --periodo.")
+            raise typer.Exit(2)
+        periodo = periodo or res.final.periodo_adotado
+        lista = lista or [a.setor for a in res.por_setor]
+        pico = pico_a_pico(dados_para_desenho(res))
+    r, _ = investigar(tic, lista, periodo, cfg, pico_a_pico=pico)
+    pasta = RAIZ_PROJETO / "reports" / f"TIC{tic}" / ("pixels_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S"))
+    gravar_json(r, pasta)
+    figura(r, pasta)
+    for s in r.setores:
+        typer.echo(f"  S{s.setor} ({s.origem}): {s.veredito} — {s.motivo}")
+    typer.echo(f"Veredito: {r.veredito} — {r.motivo}")
+    typer.echo(f"Relatório: {pasta}")
+
+
 if __name__ == "__main__":
     app()

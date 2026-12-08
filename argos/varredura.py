@@ -12,14 +12,16 @@ Status finais possíveis nesta fase (regras explícitas em `decidir_status`):
 registro de variabilidade nos catálogos consultados (todos com sucesso) + sem
 indicador de suspeita alta + sinal em ≥2 setores do TESS + vizinhança no Gaia DR4
 avaliada e sem vizinha capaz de produzir o sinal (regras de 2026-12-07; a 2ª fonte
-só confirma no mesmo f, nunca em f/2 ou 2f). Não é uma descoberta: ainda falta a análise de
-pixels (origem espacial do sinal), Gaia DR4 e revisão humana.
+só confirma no mesmo f, nunca em f/2 ou 2f) + análise de pixels (TPF/FFI) localizando a
+fonte do sinal no alvo (`aplicar_pixels`; em vizinha => contaminada, fora do alvo ou
+inconclusiva => duvidosa). Não é uma descoberta: ainda falta revisão humana.
 """
 
 from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -195,6 +197,31 @@ def decidir_status(res: ResultadoAlvo, cruz: ResultadoCruzamento | None, conf=No
                               f"confirmada no Gaia DR4.{extra} Pendente: análise de pixels e revisão humana")
 
 
+def aplicar_pixels(status: str, justificativa: str, pix: dict | None) -> tuple[str, str]:
+    """Regra da análise de pixels (2026-12-07), aplicada só a quem chegou a candidata_nova.
+
+    `pix` é `ResultadoPixels.como_dict()` (argos.pixels), ou None se a análise não rodou.
+    - pixels_no_alvo: a fonte do sinal ajustada na imagem de pixels cai no alvo -> mantém candidata_nova;
+    - pixels_em_vizinha: cai numa vizinha do Gaia DR4 capaz de produzir o sinal -> contaminada;
+    - pixels_fora_do_alvo: longe do alvo e de toda vizinha catalogada -> duvidosa;
+    - inconclusivo / não rodou: mesma lógica da vizinhança não avaliada -> duvidosa (sem localizar
+      a fonte não dá para descartar contaminação)."""
+    if status != "candidata_nova":
+        return status, justificativa
+    pix = pix or {"veredito": "pixels_inconclusivo", "motivo": "análise de pixels não executada"}
+    v, motivo = pix.get("veredito"), pix.get("motivo") or "sem detalhes"
+    base = justificativa.replace(" Pendente: análise de pixels e revisão humana", "")
+    if v == "pixels_no_alvo":
+        return "candidata_nova", f"{base} Pixels: sinal localizado no alvo ({motivo}). Pendente: revisão humana"
+    if v == "pixels_em_vizinha":
+        return "contaminada", f"{base} Mas a análise de pixels localiza a fonte do sinal numa vizinha: {motivo}"
+    if v == "pixels_fora_do_alvo":
+        return "duvidosa", (f"{base} Mas a análise de pixels coloca a fonte do sinal fora do alvo, sem vizinha "
+                            f"catalogada compatível: {motivo}")
+    return "duvidosa", (f"{base} Mas a análise de pixels foi inconclusiva ({motivo}): não é possível confirmar que "
+                        "o sinal vem do alvo")
+
+
 # ---------------------------------------------------------------------------
 # Processamento
 # ---------------------------------------------------------------------------
@@ -262,6 +289,23 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
                               f"reproduziu o pico (FAP < {surr['fap_limite_superior']:.1e}).")
     if viz is not None and status == "candidata_nova":
         justificativa += " Vizinhança: " + resumo_texto(viz)[1] + "."
+    pix = rp = None
+    if status == "candidata_nova":
+        # Última barreira (regra de 2026-12-07): de onde vem o sinal na imagem de pixels (TPF/FFI)?
+        # Só roda para as poucas que chegam aqui: baixa pixels e leva alguns minutos por setor.
+        banco.progresso(tic, 5, "candidata em potencial: localizando a fonte do sinal nos pixels (TPF/FFI)")
+        try:
+            from argos.pixels import investigar
+            info = {"ra": ra, "dec": dec, "tmag": tmag, "pm": pm,
+                    "pmra": alvo["pmra"] if alvo is not None else None,
+                    "pmdec": alvo["pmdec"] if alvo is not None else None}
+            rp, _ = investigar(tic, [a.setor for a in arquivos], final.periodo_adotado, cfg,
+                               pico_a_pico=pico_a_pico(desenho), info_tic=info)
+            pix = rp.como_dict()
+        except Exception as e:  # noqa: BLE001 — falha na análise de pixels não pode virar "no alvo"
+            pix = {"veredito": "pixels_inconclusivo",
+                   "motivo": f"análise de pixels falhou ({type(e).__name__}: {str(e)[:120]})"}
+        status, justificativa = aplicar_pixels(status, justificativa, pix)
     res.status, res.justificativa = status, justificativa
 
     pasta = str(gerar_relatorio(res, cfg)) if res.final is not None else None
@@ -294,6 +338,19 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
         nivel, frase = resumo_texto(viz)
         indicadores.append({"serie": "vizinhança", "codigo": "origem_do_sinal", "nivel": nivel, "descricao": frase,
                             "valores": {"capazes": viz.get("capazes"), "n_na_abertura": viz.get("n_na_abertura")}})
+    if pix is not None:
+        resultados["pixels"] = pix
+        if rp is not None:
+            indicadores.append(rp.indicador())
+            if pasta:
+                try:
+                    from argos.pixels import figura, gravar_json
+                    gravar_json(rp, Path(pasta)); figura(rp, Path(pasta))
+                except Exception:  # noqa: BLE001 — a figura é acessória; o veredito já está gravado
+                    pass
+        else:
+            indicadores.append({"serie": "pixels", "codigo": "pixels_inconclusivo", "nivel": "medio",
+                                "descricao": "Análise de pixels: " + pix["motivo"], "valores": {}})
     if conf is not None:
         resultados["confirmacao"] = conf.como_dict()
         nivel = {"confirmado": "informativo", "nao_confirmado": "alto"}.get(veredicto_em_f(conf), "medio")
