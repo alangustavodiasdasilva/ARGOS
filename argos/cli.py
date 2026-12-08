@@ -166,6 +166,16 @@ def painel(porta: int = typer.Option(8765, envvar="PORT", help="Porta local"),
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
+        # A estrela em andamento termina antes de sair (pausa cooperativa), para nada ficar pela metade.
+        if controle.rodando:
+            typer.echo("Pausando a varredura: esperando a estrela em andamento terminar (Ctrl+C de novo força a saída)...")
+            controle.parar()
+            try:
+                while controle.rodando:
+                    controle._thread.join(timeout=1)
+            except KeyboardInterrupt:
+                typer.echo("Saída forçada: a estrela em andamento volta para a fila no próximo início.")
+        servidor.server_close()
         typer.echo("Painel encerrado.")
 
 

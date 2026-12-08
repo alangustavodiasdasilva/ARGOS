@@ -1,13 +1,19 @@
 """Painel local do ARGOS: servidor HTTP mínimo (biblioteca padrão) sobre o banco.
 
-Somente leitura: o painel nunca altera dados nem dispara análises — é uma janela
-sobre o que a varredura produz. Escuta apenas em 127.0.0.1.
+As leituras do banco são feitas numa conexão somente leitura (mode=ro). O painel, porém,
+não é passivo: os POST /api/varredura/iniciar|pausar ligam e pausam a varredura (que grava
+no banco), e alguns GET gravam cache local (fundo do céu, vizinhança consultada na hora).
+Escuta apenas em 127.0.0.1; os POST só são aceitos da própria página (Origin exato + cabeçalho
+X-Argos) e todo pedido precisa de Host 127.0.0.1/localhost (contra DNS rebinding).
 """
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import sqlite3
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -15,7 +21,10 @@ from urllib.parse import parse_qs, urlparse
 from argos import __version__
 from argos.crossmatch import CATALOGOS
 
-IMAGENS = {"01_curvas_de_luz.png", "02_periodograma.png", "03_curva_dobrada.png"}
+IMAGENS = {"01_curvas_de_luz.png", "02_periodograma.png", "03_curva_dobrada.png", "pixels.png"}
+LIMITE_ALVOS = 2000          # a lista devolve as análises mais recentes; o resumo traz o total por situação
+_TRAVAS_VIZ: dict[int, threading.Lock] = {}
+_TRAVA_GERAL = threading.Lock()
 PAGINA = Path(__file__).with_name("painel.html")
 
 
@@ -122,7 +131,19 @@ def alvos(con: sqlite3.Connection, status: str | None) -> list[dict]:
     if status:
         sql += " AND an.status=?"
         args.append(status)
-    return [dict(r) for r in con.execute(sql + " ORDER BY an.id DESC LIMIT 2000", args)]
+    return [dict(r) for r in con.execute(sql + f" ORDER BY an.id DESC LIMIT {LIMITE_ALVOS}", args)]
+
+
+def _pixels_resumido(pix: dict | None) -> dict | None:
+    """Resultado da análise de pixels sem as imagens brutas (só o que a tela mostra)."""
+    if not pix:
+        return None
+    setores = []
+    for s in pix.get("setores") or []:
+        setores.append({k: s.get(k) for k in ("setor", "origem", "veredito", "motivo", "snr_imagem", "n_blocos",
+                                              "validacao_cruzada", "erro_tipo", "fonte_leste_norte_arcsec",
+                                              "sigma_leste_norte_arcsec", "distancias")})
+    return {k: pix.get(k) for k in ("veredito", "motivo", "periodo_d", "gerado_em", "erro")} | {"setores": setores}
 
 
 def analise(con: sqlite3.Connection, aid: int) -> dict | None:
@@ -137,6 +158,8 @@ def analise(con: sqlite3.Connection, aid: int) -> dict | None:
     d["segunda_fonte"] = res.get("confirmacao")
     d["desenho"] = res.get("desenho")
     d["fourier"] = res.get("fourier")
+    d["pixels"] = _pixels_resumido(res.get("pixels"))
+    d["tem_vizinhanca_gravada"] = res.get("vizinhanca") is not None
     d["indicadores"] = [dict(r) for r in con.execute(
         "SELECT serie, codigo, nivel, descricao FROM indicadores WHERE analise_id=? ORDER BY "
         "CASE nivel WHEN 'alto' THEN 0 WHEN 'medio' THEN 1 WHEN 'baixo' THEN 2 ELSE 3 END, id", (aid,))]
@@ -155,34 +178,61 @@ def analise(con: sqlite3.Connection, aid: int) -> dict | None:
     return d
 
 
-def vizinhas_da_analise(con: sqlite3.Connection, aid: int, cfg, dir_cache: Path) -> dict | None:
-    """Vizinhança Gaia DR4 de uma análise: usa a gravada na análise; para análises antigas ou de
-    estrelas já catalogadas, consulta agora e guarda num cache local (o banco não é alterado)."""
-    from argos.varredura import pico_a_pico
-    from argos.vizinhanca import avaliar_origem, consultar_vizinhas, resumo_texto
+def _ler_cache_json(arq: Path) -> dict | None:
+    try:
+        return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else None
+    except (OSError, ValueError):     # arquivo pela metade/corrompido: trata como ausente
+        return None
 
-    r = con.execute("SELECT an.resultados_json, an.amplitude, a.ra, a.dec, a.tmag, a.pmra, a.pmdec FROM analises an "
-                    "JOIN alvos a ON a.tic=an.tic WHERE an.id=?", (aid,)).fetchone()
+
+def vizinhas_da_analise(caminho_db: Path, aid: int, cfg, dir_cache: Path) -> dict | None:
+    """Vizinhança Gaia DR4 de uma análise: usa a gravada na análise ou no cache local; para análises
+    antigas ou de estrelas já catalogadas, consulta agora (só se `cfg` existir, isto é, no `argos painel`)
+    e guarda no cache local (o banco não é alterado). A conexão ao banco é fechada antes da consulta
+    de rede, e pedidos simultâneos da mesma análise esperam a primeira consulta."""
+    from argos.vizinhanca import resumo_texto
+
+    con = _conectar(caminho_db)
+    try:
+        r = con.execute("SELECT an.resultados_json, an.amplitude, a.ra, a.dec, a.tmag, a.pmra, a.pmdec FROM analises an "
+                        "JOIN alvos a ON a.tic=an.tic WHERE an.id=?", (aid,)).fetchone()
+        r = dict(r) if r else None
+    finally:
+        con.close()
     if r is None:
         return None
     res = json.loads(r["resultados_json"] or "{}")
     viz = res.get("vizinhanca")
     arq = dir_cache / f"vizinhas_{aid}.json"
-    if viz is None and arq.exists():
-        viz = json.loads(arq.read_text(encoding="utf-8"))
     if viz is None:
+        viz = _ler_cache_json(arq)
+    if viz is None:
+        if cfg is None:
+            return {"avaliado": False, "motivo": "vizinhança não gravada nesta análise (a consulta na hora só "
+                                                 "funciona no painel local aberto por `argos painel`)"}
         if r["ra"] is None:
             return {"avaliado": False, "motivo": "alvo sem coordenadas"}
-        pm = None
-        if r["pmra"] is not None and r["pmdec"] is not None:
-            pm = (r["pmra"] ** 2 + r["pmdec"] ** 2) ** 0.5
-        pico = pico_a_pico(res.get("desenho")) or (2 * r["amplitude"] if r["amplitude"] else None)
-        try:
-            viz = avaliar_origem(consultar_vizinhas(r["ra"], r["dec"], pm, r["tmag"], cfg), pico)
-        except Exception as e:  # noqa: BLE001
-            return {"avaliado": False, "motivo": f"consulta ao Gaia DR4 falhou ({type(e).__name__}: {str(e)[:120]})"}
-        dir_cache.mkdir(parents=True, exist_ok=True)
-        arq.write_text(json.dumps(viz), encoding="utf-8")
+        with _TRAVA_GERAL:
+            trava = _TRAVAS_VIZ.setdefault(aid, threading.Lock())
+        with trava:
+            viz = _ler_cache_json(arq)          # outro pedido pode ter acabado de gravar
+            if viz is None:
+                from argos.varredura import pico_a_pico
+                from argos.vizinhanca import avaliar_origem, consultar_vizinhas
+
+                pm = None
+                if r["pmra"] is not None and r["pmdec"] is not None:
+                    pm = (r["pmra"] ** 2 + r["pmdec"] ** 2) ** 0.5
+                pico = pico_a_pico(res.get("desenho")) or (2 * r["amplitude"] if r["amplitude"] else None)
+                try:
+                    viz = avaliar_origem(consultar_vizinhas(r["ra"], r["dec"], pm, r["tmag"], cfg), pico)
+                except Exception as e:  # noqa: BLE001
+                    return {"avaliado": False, "falha_acesso": True,
+                            "motivo": f"consulta ao Gaia DR4 falhou ({type(e).__name__}: {str(e)[:120]})"}
+                dir_cache.mkdir(parents=True, exist_ok=True)
+                tmp = arq.with_suffix(".tmp")
+                tmp.write_text(json.dumps(viz), encoding="utf-8")
+                tmp.replace(arq)
     viz["resumo"] = resumo_texto(viz)[1]
     return viz
 
@@ -275,15 +325,45 @@ class ControleVarredura:
 def criar_servidor(caminho_db: Path, porta: int,
                    servidores_vizier: tuple[str, ...] = ("vizier.cfa.harvard.edu",),
                    controle: ControleVarredura | None = None) -> ThreadingHTTPServer:
+    hosts_ok = {f"127.0.0.1:{porta}", f"localhost:{porta}"}
+    origens_ok = {f"http://{h}" for h in hosts_ok}
+
     class Tratador(BaseHTTPRequestHandler):
         def log_message(self, *args):   # silencia o log de acesso
             pass
 
+        def _host_ok(self) -> bool:
+            # Contra DNS rebinding: um site que aponte seu domínio para 127.0.0.1 chega aqui com outro Host.
+            if (self.headers.get("Host") or "") in hosts_ok:
+                return True
+            self._json({"erro": "host não permitido"}, 421)
+            return False
+
         def _enviar(self, corpo: bytes, tipo: str, codigo: int = 200):
+            etag = None
+            if codigo == 200 and self.command == "GET":
+                etag = '"' + hashlib.sha1(corpo).hexdigest()[:20] + '"'
+                if self.headers.get("If-None-Match") == etag:
+                    self.send_response(304)
+                    self.send_header("ETag", etag)
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    return
+            comprimir = len(corpo) > 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "") \
+                and not tipo.startswith("image/")
+            if comprimir:
+                corpo = gzip.compress(corpo, compresslevel=5)
             self.send_response(codigo)
             self.send_header("Content-Type", tipo)
             self.send_header("Content-Length", str(len(corpo)))
-            self.send_header("Cache-Control", "no-store")
+            if comprimir:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
+            if etag:
+                self.send_header("ETag", etag)
+                self.send_header("Cache-Control", "no-cache")   # sempre revalida (304 se nada mudou)
+            else:
+                self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(corpo)
 
@@ -292,10 +372,12 @@ def criar_servidor(caminho_db: Path, porta: int,
                          "application/json; charset=utf-8", codigo)
 
         def do_POST(self):  # noqa: N802
-            # Só aceita comandos vindos da própria página local (protege contra outros sites abertos no navegador).
-            origem = self.headers.get("Origin") or ""
-            host = urlparse(origem).hostname if origem else None
-            if host not in (None, "127.0.0.1", "localhost"):
+            # Só aceita comandos vindos da própria página local (protege contra outros sites abertos no navegador):
+            # Origin tem de ser exatamente esta página (ausente ou "null" é recusado: iframe sandbox, file://)
+            # e o cabeçalho próprio X-Argos força o navegador a fazer preflight CORS, que este servidor não autoriza.
+            if not self._host_ok():
+                return
+            if (self.headers.get("Origin") or "") not in origens_ok or self.headers.get("X-Argos") != "1":
                 return self._json({"erro": "origem não permitida"}, 403)
             partes = [p for p in urlparse(self.path).path.split("/") if p]
             if controle is None or len(partes) != 3 or partes[:2] != ["api", "varredura"]:
@@ -307,8 +389,13 @@ def criar_servidor(caminho_db: Path, porta: int,
             self._json({"erro": "ação desconhecida"}, 404)
 
         def do_GET(self):  # noqa: N802
+            if not self._host_ok():
+                return
             url = urlparse(self.path)
             partes = [p for p in url.path.split("/") if p]
+            # ids absurdos (OverflowError no SQLite, int() de milhares de dígitos) respondem 404, não 500
+            if any(p.isdigit() and len(p) > 12 for p in partes):
+                return self._json({"erro": "não encontrado"}, 404)
             try:
                 if not partes:
                     return self._enviar(PAGINA.read_bytes(), "text/html; charset=utf-8")
@@ -318,8 +405,10 @@ def criar_servidor(caminho_db: Path, porta: int,
                     return self._json(fundo_ceu(caminho_db.parent, servidores_vizier))
                 # Estudos sob demanda: dossiês gravados em <dados>/estudos (um arquivo por estrela)
                 if partes == ["api", "cmd"]:   # fundo real do diagrama cor-magnitude (Gaia DR3, estrelas próximas)
-                    return self._enviar((PAGINA.parent / "dados" / "cmd_fundo.json").read_bytes(),
-                                        "application/json; charset=utf-8")
+                    arq = PAGINA.parent / "dados" / "cmd_fundo.json"
+                    if not arq.exists():
+                        return self._json({"erro": "fundo do diagrama cor-magnitude não instalado"}, 404)
+                    return self._enviar(arq.read_bytes(), "application/json; charset=utf-8")
                 if partes == ["api", "hr"]:    # posição das estrelas analisadas no diagrama (deploy/github/hr.py)
                     arq = caminho_db.parent / "hr.json"
                     return self._enviar(arq.read_bytes() if arq.exists() else b'{"estrelas": {}}', "application/json; charset=utf-8")
@@ -342,8 +431,10 @@ def criar_servidor(caminho_db: Path, porta: int,
                     if len(partes) == 3 and partes[:2] == ["api", "analise"] and partes[2].isdigit():
                         d = analise(con, int(partes[2]))
                         return self._json(d) if d else self._json({"erro": "análise não encontrada"}, 404)
-                    if len(partes) == 3 and partes[:2] == ["api", "vizinhas"] and partes[2].isdigit() and controle:
-                        d = vizinhas_da_analise(con, int(partes[2]), controle.cfg, caminho_db.parent / "cache")
+                    if len(partes) == 3 and partes[:2] == ["api", "vizinhas"] and partes[2].isdigit():
+                        con.close()   # a vizinhança abre a própria conexão e a fecha antes de ir à rede
+                        d = vizinhas_da_analise(caminho_db, int(partes[2]), controle.cfg if controle else None,
+                                                caminho_db.parent / "cache")
                         return self._json(d) if d else self._json({"erro": "análise não encontrada"}, 404)
                     if len(partes) == 3 and partes[0] == "img" and partes[1].isdigit() and partes[2] in IMAGENS:
                         r = con.execute("SELECT pasta_relatorio FROM analises WHERE id=?", (int(partes[1]),)).fetchone()

@@ -79,7 +79,9 @@ def main() -> None:
         ceu = painel.fundo_ceu(cfg.diretorio_dados, cfg.catalogos.servidores_vizier)
     except Exception as e:  # noqa: BLE001 — o fundo é decorativo; sem ele o mapa só fica sem as estrelas brilhantes
         print(f"fundo do céu indisponível: {type(e).__name__}: {e}")
-        ceu = {"estrelas": []}
+        # Formato completo (com as linhas vazias): a página espera essas chaves e quebrava sem elas.
+        ceu = {"estrelas": [], "erro_estrelas": f"{type(e).__name__}: {str(e)[:120]}", "galactico": [],
+               "ecliptica": [], "centro_galactico": None}
     gravar(api / "ceu.json", ceu)
 
     # Estudos sob demanda: dossiês já gravados (baixados da release "estudos" antes desta etapa)
@@ -94,7 +96,9 @@ def main() -> None:
 
     hr = cfg.diretorio_dados / "hr.json"
     (api / "hr.json").write_bytes(hr.read_bytes() if hr.exists() else b'{"estrelas": {}}')
-    (api / "cmd.json").write_bytes((painel.PAGINA.parent / "dados" / "cmd_fundo.json").read_bytes())
+    cmd = painel.PAGINA.parent / "dados" / "cmd_fundo.json"
+    if cmd.exists():
+        (api / "cmd.json").write_bytes(cmd.read_bytes())
 
     html = painel.PAGINA.read_text(encoding="utf-8")
     if "<head>" not in html:
@@ -102,7 +106,7 @@ def main() -> None:
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         repo = ""          # fora do GitHub: a página fica sem o botão de pedir estudo
-    desvio = DESVIO.replace("<script>", f"<script>\nwindow.ARGOS_REPO = {json.dumps(repo or None)};", 1)
+    desvio = DESVIO.replace("<script>", f"<script>\nwindow.ARGOS_REPO = {json.dumps(repo or None)};\nwindow.ARGOS_ESTATICO = true;", 1)
     (saida / "index.html").write_text(html.replace("<head>", "<head>\n" + desvio, 1), encoding="utf-8")
     (saida / ".nojekyll").write_text("", encoding="utf-8")
     print(f"Painel exportado em {saida}: {n} análises")

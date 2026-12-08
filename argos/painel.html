@@ -8,7 +8,7 @@
 <!-- Urbanist (licença aberta OFL): a mesma família tipográfica das referências. Sem internet, o painel usa Segoe UI. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@200;300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@200;300;400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root {
     color-scheme: dark;
@@ -31,7 +31,7 @@
   button { font: inherit; color: inherit; letter-spacing: inherit; }
   h2, h3, p { margin: 0; }
   .num { font-variant-numeric: tabular-nums; }
-  .hud { font-family: var(--mono); font-weight: 400; font-size: 11px; line-height: 1.5; letter-spacing: .08em; text-transform: uppercase; color: var(--fraco); }
+  .hud { font-family: var(--mono); font-weight: 400; font-size: 12px; line-height: 1.5; letter-spacing: .08em; text-transform: uppercase; color: var(--fraco); }
   .rot { font-size: 12.5px; font-weight: 400; color: var(--fraco); line-height: 1.45; }
   .vidro { background: var(--vidro); border: 1px solid var(--borda); border-radius: var(--r-cartao);
     backdrop-filter: blur(24px) saturate(130%); -webkit-backdrop-filter: blur(24px) saturate(130%);
@@ -63,7 +63,7 @@
   #marca { position: absolute; top: 26px; left: var(--e6); display: flex; align-items: center; gap: var(--e3); pointer-events: none; z-index: 3;
     filter: drop-shadow(0 1px 6px rgba(0,0,0,.7)); }
   #marca svg { width: 28px; height: 28px; }
-  #marca b { font-weight: 300; font-size: 19px; letter-spacing: .34em; }
+  #marca b, #marca h1 { font-weight: 300; font-size: 19px; letter-spacing: .34em; margin: 0; line-height: 1.2; }
   #topo { position: absolute; top: var(--e5); right: var(--e6); display: flex; gap: var(--e2); align-items: center; z-index: 3; }
   .pilula { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border-radius: var(--r-pilula); font-size: 13.5px; font-weight: 400; min-width: 0; }
   #estado { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -90,9 +90,8 @@
 
   /* ---------- coluna esquerda ---------- */
   #esq { position: fixed; left: var(--e6); top: 84px; bottom: 84px; width: var(--coluna); display: flex; flex-direction: column; gap: var(--e3);
-    overflow-y: auto; scrollbar-width: none; z-index: 2; pointer-events: none; }
+    overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; z-index: 2; pointer-events: none; }
   #esq > * { pointer-events: auto; flex: none; }
-  #esq::-webkit-scrollbar { display: none; }
   .cartao { padding: var(--e5); }
   .cab { display: flex; justify-content: space-between; align-items: center; gap: var(--e3); min-height: 18px; }
   .cab h2 { font: inherit; }
@@ -164,6 +163,7 @@
   .aba[aria-pressed="true"] { background: var(--texto); color: #0b0f0f; }
   .aba[aria-pressed="true"] b, .aba[aria-pressed="true"] .ico { color: #0b0f0f; }
   .aba .curto { display: none; }
+  .so-leitor { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .ico { width: 11px; height: 11px; flex: none; color: var(--cor, currentColor); overflow: visible; }
 
   /* ---------- leituras recentes ---------- */
@@ -181,7 +181,7 @@
   .leitura .foto.falhou img { display: none; }
   .leitura .foto.falhou::before { content: "foto do céu indisponível"; position: absolute; inset: 0; display: grid; place-items: end start; padding: 4px 8px; font-size: 11px; color: var(--fraco); font-weight: 400; }
   .leitura .txt { padding: 7px 10px 9px; display: grid; gap: 1px; flex: none; }
-  .leitura .l1 { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .leitura .l1 { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .leitura .l2 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; color: var(--cor, var(--texto)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .leitura .l3 { font-size: 12.5px; font-weight: 400; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vazio { align-self: center; color: var(--suave); font-size: 13px; font-weight: 400; padding: var(--e2); max-width: 52ch; }
@@ -246,12 +246,12 @@
   td.just { color: var(--suave); font-size: 12.5px; font-weight: 400; min-width: 200px; max-width: 420px; }
   td.just div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #vazio:not(:empty) { padding: var(--e6) var(--e5); }
-  .etq { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: var(--r-pilula); font-size: 12.5px; font-weight: 400; white-space: nowrap;
+  .etq { --cor: var(--texto); display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: var(--r-pilula); font-size: 12.5px; font-weight: 400; white-space: nowrap;
     border: 1px solid color-mix(in srgb, var(--cor) 50%, transparent); color: var(--cor); background: color-mix(in srgb, var(--cor) 8%, transparent); }
   @container (max-width: 900px) { .c-just { display: none; } }
   @container (max-width: 720px) { .c-tmag { display: none; } th, td { padding-left: 8px; padding-right: 8px; } th:first-child, td:first-child { padding-left: var(--e4); } }
   @container (max-width: 600px) { .c-conf { display: none; } }
-  @container (max-width: 470px) { .c-amp { display: none; } .etq { padding: 0 8px; } }
+  @container (max-width: 470px) { .c-amp { display: none; } .etq { padding: 0 8px; } td .etq .etq-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
   /* ---------- relatório da estrela ---------- */
   #rel { position: fixed; top: 84px; right: var(--e6); bottom: 84px; width: min(var(--rel), calc(100vw - 2 * var(--e6))); padding: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -296,13 +296,32 @@
   .par dd { font-size: 13.5px; text-align: right; color: var(--suave); }
   .par dt { color: var(--texto); font-size: 13.5px; white-space: nowrap; }
   .graf { width: 100%; display: block; margin-bottom: var(--e2); }
-  .graf .eixo { font-size: 9px; fill: var(--fraco); font-family: inherit; }
+  .graf .eixo { font-size: 11px; fill: var(--fraco); font-family: inherit; }
+  .graf .eixo-t { font-size: 10.5px; fill: var(--fraco); font-family: var(--mono); }
+  .graf-vazio { padding: 14px 0; color: var(--suave); font-size: 13px; }
+  .pequenos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e2); }
+  .pequenos figure { margin: 0; } .pequenos figcaption { font-size: 12px; color: var(--fraco); text-align: center; }
+  .check { display: grid; grid-template-columns: 22px 1fr; gap: var(--e2); padding: 8px 0; border-top: 1px solid var(--fio); font-size: 13.5px; }
+  .check:first-of-type { border-top: 0; }
+  .check > span:first-child { font-weight: 600; text-align: center; }
+  .check .sub { color: var(--fraco); font-size: 12.5px; }
+  .selo-st { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--borda); color: var(--suave); margin-left: 6px; white-space: nowrap; }
+  .selo-st.falha { color: var(--alerta); border-color: color-mix(in srgb, var(--alerta) 50%, transparent); }
+  .selo-st.reg { color: var(--texto); border-color: rgba(255,255,255,.4); }
+  .p-alerta { color: var(--duvidosa); }
   #rel img { width: 100%; border-radius: 10px; margin-top: var(--e3); background: #fff; display: block; min-height: 80px; }
-  .rastro { margin-top: var(--e4); font-size: 10.5px; overflow-wrap: anywhere; }
+  .rastro { margin-top: var(--e4); font-size: 11.5px; overflow-wrap: anywhere; }
   .estado-rel { padding: var(--e6) var(--e2); color: var(--suave); font-size: 14px; }
 
   /* janelas baixas: a legenda sai para os dois cartões caberem inteiros na coluna */
-  @media (min-width: 1101px) and (max-height: 815px) { #legenda { display: none; } }
+  /* janelas baixas (1366×768): leituras mais baixas, e com a lista aberta a lista ocupa o espaço delas */
+  @media (min-width: 1101px) and (max-height: 815px) { :root { --tempo-alt: 150px; } .leitura .foto { min-height: 40px; } }
+  @media (min-width: 1101px) { body.lista-aberta #tempo { display: none; } body.lista-aberta #lista { bottom: 84px; } }
+  /* C4: tela baixa (inclui zoom de 200%): o relatório abre em tela cheia e o cabeçalho rola junto com o conteúdo */
+  @media (max-height: 600px) {
+    #rel { overflow-y: auto; } #rel-corpo { flex: none; overflow: visible; min-height: auto; }
+    .rel-cab { position: static; } .rel-titulo h2 { font-size: 21px; }
+  }
   @media (min-width: 1280px) {
     body.rel-aberto #tempo, body.rel-aberto #lista { right: calc(var(--e6) + var(--rel) + var(--e3)); }
   }
@@ -323,6 +342,7 @@
     #b-lista { top: 14px; right: 14px; }
     #zoomgrp { top: 70px; right: 14px; flex-direction: column; }
     #b-seguir { top: 212px; right: 14px; }
+    #b-hr { top: 264px; right: 14px; }
     #fundos { left: 14px; bottom: 14px; }
     #atlas .aladin-logo-container { right: 14px; bottom: 14px; }
     #faixa { top: 70px; left: 14px; transform: none; max-width: calc(100% - 86px); }
@@ -349,35 +369,45 @@
     .aba .curto { margin-right: auto; }
   }
   @media (max-width: 640px) { #esq { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) and (orientation: portrait) { #palco { height: calc(100vw * .55 + 150px); } }
   @media (max-width: 520px) {
     #nav { grid-template-columns: repeat(2, 1fr); position: static; width: auto; }
-    #marca b { display: none; }
+    #marca h1 { display: none; }
     #pilula-estado { max-width: calc(100% - 130px); }
     .grade { grid-template-columns: 1fr; }
   }
   /* selo permanente e aviso das candidatas: candidata nunca é apresentada como descoberta */
   #prototipo { margin-left: 6px; padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 400; letter-spacing: .02em; color: var(--achado);
     border: 1px solid color-mix(in srgb, var(--achado) 40%, transparent); background: rgba(255,196,107,.08); white-space: nowrap; pointer-events: auto; cursor: help; }
-  @media (max-width: 1100px) { #prototipo { font-size: 10.5px; white-space: normal; max-width: 44vw; } }
+  #selo-estreito { display: none; }
+  @media (max-width: 1100px) {
+    #marca #prototipo { display: none; }
+    #selo-estreito { display: block; margin: 0; padding: 8px 16px; font-size: 12.5px; font-weight: 400; color: var(--achado); text-align: center;
+      background: rgba(255,196,107,.10); border-bottom: 1px solid rgba(255,196,107,.35); }
+  }
   .nota-cand { margin-top: 10px; padding: 11px 14px; border-radius: 14px; font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--texto);
     background: rgba(255,196,107,.08); border: 1px solid rgba(255,196,107,.35); }
   .nota-cand b { color: var(--achado); font-weight: 600; }
+  @media (max-width: 1100px) and (max-height: 600px) { #rel { inset: 0; border-radius: 0; } }
 </style>
 </head>
 <body>
+<a href="#lista" class="so-leitor" id="pular" onclick="event.preventDefault(); alternarLista(true); setTimeout(() => focarLinha(), 50);">Pular para a lista de estrelas</a>
+<p id="selo-estreito" role="note">Protótipo em validação · nenhuma descoberta confirmada</p>
 <div id="palco">
   <!-- Atlas real do céu: Aladin Lite v3 (CDS Strasbourg, LGPL-3.0). O SVG abaixo é a reserva sem internet/WebGL2. -->
   <div id="atlas" aria-label="Atlas interativo do céu com imagens reais (Aladin Lite)"></div>
   <svg id="ceu" role="img" aria-label="Mapa do céu em projeção de Mollweide, coordenadas equatoriais"></svg>
   <div id="mira" aria-hidden="true"><i></i><div class="hud" id="mira-txt"></div></div>
   <button class="hud" id="faixa"></button>
+  <div class="so-leitor" id="faixa-anuncio" aria-live="polite"></div>
   <div class="vidro" id="marcacao" role="status" hidden></div>
   <div class="vidro" id="mapas" role="menu" aria-label="Mapas do céu" hidden></div>
   <div class="vidro" id="aviso-mapa" role="status" hidden><span id="aviso-mapa-txt"></span><button class="chave" id="b-fundo-de-novo">Tentar de novo</button></div>
 
   <div id="marca">
     <svg viewBox="0 0 30 30" fill="none" stroke="#eef1ef" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20 13 8M10 23 20 8M16 24 25 11M22 24l3-4"/></svg>
-    <b>ARGOS</b>
+    <h1>ARGOS</h1>
     <span id="prototipo" title="O ARGOS ainda está em validação. Candidatas são sinais que passaram nos filtros automáticos, não descobertas: cada uma precisa de verificação independente.">Protótipo em validação · nenhuma descoberta confirmada</span>
   </div>
   <div id="topo">
@@ -435,7 +465,7 @@
     <button class="botao-icone" id="b-lista-fechar" aria-label="Fechar a lista"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button></div>
   <div class="lista-rolo">
     <table>
-      <thead><tr><th class="hud">Estrela</th><th class="hud">Situação</th><th class="hud dir c-tmag">Tmag</th><th class="hud dir">Período (d)</th><th class="hud dir c-amp">Amplitude</th><th class="hud dir">S/N</th><th class="hud c-conf">2ª fonte</th><th class="hud c-just">Por quê</th></tr></thead>
+      <thead><tr><th class="hud">Estrela</th><th class="hud">Situação</th><th class="hud dir c-tmag">Tmag</th><th class="hud dir">Período (d)</th><th class="hud dir c-amp" title="Semi-amplitude da senoide no pico principal, em partes por mil do fluxo">Semi-ampl. (ppt)</th><th class="hud dir">S/N</th><th class="hud c-conf">2ª fonte</th><th class="hud c-just">Por quê</th></tr></thead>
       <tbody id="linhas"></tbody>
     </table>
     <div class="rot" id="vazio"></div>
@@ -452,16 +482,17 @@
   <div id="hr-corpo"></div>
   <div class="rot" id="hr-nota"></div>
 </section>
-<aside class="vidro" id="rel" aria-label="Relatório da estrela" tabindex="-1"></aside>
+<aside class="vidro" id="rel" aria-label="Relatório da estrela" tabindex="-1" role="region"></aside>
 <nav class="vidro" id="nav" aria-label="Filtrar por situação"></nav>
 
 <script>
 const STATUS = { candidata_nova: "Candidata (não confirmada)", conhecida: "Variável conhecida", contaminada: "Possível contaminação",
-  duvidosa: "Duvidosa", artefato: "Artefato", sem_deteccao: "Sem sinal" };
-const CURTO = { candidata_nova: "Candidatas", conhecida: "Conhecidas", contaminada: "Contaminação", duvidosa: "Duvidosas", artefato: "Artefatos", sem_deteccao: "Sem sinal" };
+  duvidosa: "Duvidosa", artefato: "Artefato", sem_deteccao: "Sem detecção" };
+const CURTO = { candidata_nova: "Candidatas", conhecida: "Conhecidas", contaminada: "Contaminação?", duvidosa: "Duvidosas", artefato: "Artefatos", sem_deteccao: "Sem detecção" };
 const ORDEM = ["candidata_nova", "conhecida", "contaminada", "duvidosa", "artefato", "sem_deteccao"];
-const ETAPAS = ["Baixar dados do TESS", "Limpar e procurar períodos", "Consultar catálogos", "Confirmar em outro instrumento", "Decidir e gravar"];
-const CONF = { confirmado: "confirmado", nao_confirmado: "não confirmado", inconclusivo: "inconclusivo", indisponivel: "indisponível" };
+const ETAPAS = ["Baixar dados do TESS", "Limpar e procurar períodos", "Consultar catálogos", "Testar em outro instrumento", "Decidir e gravar"];
+/* "confirmado" aqui é só o período reencontrado (mesmo f) em outro instrumento: não confirma a estrela como descoberta */
+const CONF = { confirmado: "período reencontrado", nao_confirmado: "não reencontrado", inconclusivo: "inconclusivo", indisponivel: "indisponível" };
 /* Só apresentação: nomes legíveis para os identificadores de tabela do VizieR que aparecem nos textos gravados. */
 const CATALOGO = { "B/vsx/vsx": "VSX (AAVSO)", "I/358/vclassre": "Gaia DR3 (variáveis)", "II/366/catv2021": "ASAS-SN", "J/ApJS/249/18/table2": "ZTF (Chen+ 2020)",
   "J/AJ/156/241/table4": "ATLAS (Heinze+ 2018)", "J/ApJS/258/16/tess-ebs": "TESS-EB (Prša+ 2022)", "J/ApJS/268/4/table1": "TESS-SVC (Fetherolf+ 2023)",
@@ -484,7 +515,16 @@ const fmt = (v, casas) => v == null || !Number.isFinite(Number(v)) ? "—"
   : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas, useGrouping: false }).replace("-", "−");
 const fmtSig = (v, n) => v == null || !Number.isFinite(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { maximumSignificantDigits: n, useGrouping: false }).replace("-", "−");
 const fmtSinal = (v, casas) => v == null ? "—" : (v >= 0 ? "+" : "") + fmt(v, casas);
-const fmtAmp = a => a == null ? "—" : a >= 0.001 ? fmt(a * 100, 2) + " %" : fmt(a * 1e6, 0) + " ppm";
+const fmtAmp = a => a == null ? "—" : fmtSig(a * 1000, 3) + " ppt";
+/* casas decimais pela incerteza: o último algarismo mostrado é o do σ (2 algarismos significativos no σ) */
+const casasDe = (sig, padrao = 4) => sig == null || !(sig > 0) ? padrao : Math.max(0, Math.min(10, 1 - Math.floor(Math.log10(sig))));
+const fmtPeriodo = (P, sig) => P == null ? "—" : fmt(P, sig > 0 ? casasDe(sig) : P < 1 ? 5 : 4);
+/* data só quando não é de hoje */
+const quando = iso => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString("pt-BR") : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" }); };
+/* leitura da justificativa gravada (o texto não muda; só se reconhece o caso para avisar na tela) */
+const falhaDeConsulta = j => /consulta ao Gaia DR4 falhou|falha de acesso|RemoteDisconnected|não é possível afirmar ausência de registro/.test(j || "");
+const periodoDiferente = j => /é diferente em relação ao catalogado/.test(j || "");
+const soGaiaDr4 = j => /^variabilidade já registrada no Gaia DR4/.test(j || "");
 const relogio = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 /* Textos gravados pela análise (justificativa, detalhe, verificações): o conteúdo NÃO muda; só a apresentação —
    nomes de catálogo legíveis, vírgula decimal, ″ para segundos de arco. Nomes entre aspas simples ficam intactos. */
@@ -495,7 +535,12 @@ function texto(s) {
   return t.split(/('[^']*')/).map((p, i) => i % 2 ? "“" + p.slice(1, -1) + "”" : p
     .replace(/\d+(?:\.\d+)?e[+-]?\d+/gi, m => fmtSig(Number(m), m.split(/e/i)[0].replace(".", "").length))   // 3.3e-03 → 0,0033
     .replace(/(\d)\.(?=\d)/g, "$1,").replace(/(\d)"/g, "$1″").replace(/indisponivel/g, "indisponível")
-    .replace(/\bP=None d\b/g, "sem período no catálogo").replace(/\btipo None\b/g, "tipo não informado")).join("");
+    .replace(/\bP=None d\b/g, "sem período no catálogo").replace(/\btipo None\b/g, "tipo não informado")
+    .replace(/RemoteDisconnected: Remote end closed connection without response/g, "o servidor fechou a conexão sem responder")
+    .replace(/não confirmado/g, "não reencontrado").replace(/\bnao_confirmado\b/g, "não reencontrado").replace(/\bconfirmado\b(?! \()/g, "período reencontrado").replace(/classe sem classe/g, "sem classe")
+    .replace(/S\/N >= /g, "S/N ≥ ").replace(/ é igual em relação ao catalogado/g, " é igual ao catalogado").replace(/ é diferente em relação ao catalogado/g, " é DIFERENTE do catalogado")
+    .replace(/Período CONFIRMADO \(mesmo f\)/g, "Período reencontrado (mesmo f)")
+    .replace(/valor-p empírico 0,0017\b/g, "valor-p empírico ≤ 1/601 (nenhuma das 600 janelas de controle teve pico igual ou maior)")).join("");
 }
 const maiuscula = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 /* número grande com as casas decimais mais apagadas, como "73.3" da referência */
@@ -517,7 +562,7 @@ function forma(status, x, y, r, extra = {}) {
   return e;
 }
 function icone(status) { const s = svg("svg", { class: "ico", viewBox: "0 0 12 12", "aria-hidden": "true" }); s.style.setProperty("--cor", cor(status)); s.append(forma(status, 6, 6, 4.2)); for (const f of s.children) { if (f.getAttribute("fill") !== "none") f.setAttribute("fill", "currentColor"); if (f.getAttribute("stroke")) f.setAttribute("stroke", "currentColor"); } return s; }
-const etiqueta = s => { const e = el("span", { class: "etq", style: `--cor:${cor(s)}` }, icone(s), STATUS[s] || s); return e; };
+const etiqueta = s => { const e = el("span", { class: "etq", style: `--cor:${cor(s)}` }, icone(s), el("span", { class: "etq-txt", text: STATUS[s] || s })); return e; };
 const sepGraus = (ra1, dec1, ra2, dec2) => { let d = ra1 - ra2; if (d > 180) d -= 360; if (d < -180) d += 360; return Math.hypot(d * Math.cos(dec2 * Math.PI / 180), dec1 - dec2); };
 let filtro = null, dados = [], resumo = null, fundo = null, selecionada = null, desvioRelogio = 0;
 
@@ -556,16 +601,16 @@ function construirFundo() {
   for (let d = -60; d <= 60; d += 30) dentro.append(grade(caminho(Array.from({ length: 121 }, (_, i) => [180.001 + i * 2.99998, d]))));
   for (let r = 0; r < 360; r += 30) dentro.append(grade(caminho(Array.from({ length: 61 }, (_, i) => [r === 180 ? 180.001 : r, -90 + i * 3]))));
   if (fundo) {
-    const via = caminho(fundo.galactico);
+    const via = caminho(fundo.galactico || []);
     dentro.append(svg("path", { d: via, fill: "none", stroke: "#9fb3ad", "stroke-opacity": .13, "stroke-width": 52, filter: "url(#borrao)" }));
     dentro.append(svg("path", { d: via, fill: "none", stroke: "#d5e2dd", "stroke-opacity": .10, "stroke-width": 17, filter: "url(#borrao)" }));
-    dentro.append(svg("path", { d: caminho(fundo.ecliptica), fill: "none", stroke: "#eef1ef", "stroke-opacity": .16, "stroke-width": .6, "stroke-dasharray": "1.5 4" }));
-    for (const [ra, dec, v, bv] of fundo.estrelas) {
+    dentro.append(svg("path", { d: caminho(fundo.ecliptica || []), fill: "none", stroke: "#eef1ef", "stroke-opacity": .16, "stroke-width": .6, "stroke-dasharray": "1.5 4" }));
+    for (const [ra, dec, v, bv] of (fundo.estrelas || [])) {
       const [x, y] = mollweide(ra, dec);
-      dentro.append(svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: Math.max(.4, 2.3 - .37 * (v + 1.5)).toFixed(2), fill: corEstrela(bv), "fill-opacity": Math.min(1, 1.2 - .16 * v).toFixed(2) }));
+      dentro.append(svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: Math.max(.4, 2.3 - .37 * (v + 1.5)).toFixed(2), fill: corEstrela(bv), "fill-opacity": Math.min(.55, .75 - .1 * v).toFixed(2) }));
     }
-    const [cx, cy] = mollweide(...fundo.centro_galactico);
-    dentro.append(svg("text", { x: cx, y: cy + 24, fill: "rgba(238,241,239,.5)", style: "font-size:calc(8px / var(--z, 1))", "text-anchor": "middle", "letter-spacing": ".14em" }, "CENTRO DA GALÁXIA"));
+    if (Array.isArray(fundo.centro_galactico)) { const [cx, cy] = mollweide(...fundo.centro_galactico);
+    dentro.append(svg("text", { x: cx, y: cy + 24, fill: "rgba(238,241,239,.5)", style: "font-size:calc(8px / var(--z, 1))", "text-anchor": "middle", "letter-spacing": ".14em" }, "CENTRO DA GALÁXIA")); }
   }
   g.append(svg("ellipse", { cx: 450, cy: 230, rx: 420, ry: 210, fill: "none", stroke: "rgba(255,255,255,.14)", "stroke-width": .8 }));
   for (let h = 0; h < 24; h += 3) { const [x, y] = mollweide(h * 15 === 180 ? 180.001 : h * 15, 0); g.append(svg("text", { x, y: y + 10, fill: "rgba(238,241,239,.5)", style: "font-size:calc(7.5px / var(--z, 1))", "text-anchor": "middle" }, h + "h")); }
@@ -586,7 +631,8 @@ function desenharCeu() {
   for (const a of visiveis) {
     const [x, y] = mollweide(a.ra, a.dec), achado = a.status === "candidata_nova", sel = selecionada === a.id;
     if (achado || sel) g.append(svg("circle", { cx: x, cy: y, r: (sel ? 9 : 7) / z, fill: sel ? "none" : cor(a.status), "fill-opacity": .16, stroke: sel ? "#fff" : "none", "stroke-width": .9 / z }));
-    const c = forma(a.status, x, y, (achado ? 3 : a.status === "sem_deteccao" ? 1.8 : 2.6) / z, { style: "cursor:pointer" });
+    const c = forma(a.status, x, y, (achado ? 3.2 : a.status === "sem_deteccao" ? 2 : 3) / z, { style: "cursor:pointer" });
+    if (c.getAttribute("fill") !== "none") { c.setAttribute("stroke", "#050708"); c.setAttribute("stroke-width", .9 / z); }
     c.append(svg("title", {}, `TIC ${a.tic} — ${STATUS[a.status] || a.status}`));
     c.addEventListener("click", e => { e.stopPropagation(); abrir(a.id); }); g.append(c);
   }
@@ -600,9 +646,9 @@ function desenharCeu() {
   if (camMarcas) camMarcas.remove(); camMarcas = g;
   if (!camFundo.isConnected) s.append(camFundo);
   s.append(g);
-  legenda(fundo && fundo.estrelas.length
+  legenda(fundo && (fundo.estrelas || []).length
     ? `Mapa de reserva (sem o atlas de imagens): ${fundo.estrelas.length} estrelas reais até V = ${fmt(fundo.vmag_max, 1)} (${fundo.fonte_estrelas}). Faixa clara: plano da Via Láctea. Pontilhado: eclíptica. Arraste para mover, role para aproximar.`
-    : fundo ? "Mapa de reserva: o fundo de estrelas está indisponível (a consulta ao catálogo falhou); a grade e as posições continuam corretas."
+    : fundo ? "Mapa de reserva: o fundo de estrelas está indisponível (a consulta ao catálogo falhou); a grade e as posições das estrelas analisadas continuam corretas."
     : "Carregando o mapa do céu…");
 }
 function legenda(t) { if ($("legenda").textContent !== t) $("legenda").textContent = t; }
@@ -852,17 +898,21 @@ function desenharBotao() {
   b.disabled = varredura.parando || !!externa;
   definir("b-varrer", varredura.parando ? "Pausando: terminando a estrela atual…" : varredura.rodando ? "Pausar varredura"
     : externa ? "Varredura rodando em outro terminal" : "Iniciar varredura");
-  if (varredura.erro) definir("varrer-erro", `A varredura parou com erro: ${varredura.erro}`);
+  if (!erroBotao) definir("varrer-erro", varredura.erro ? `A varredura parou com erro: ${varredura.erro}` : "");
   if (REPO) { b.className = "acao"; b.disabled = false; definir("b-varrer", "Ver as rodadas no GitHub"); }
 }
+let erroBotao = false;   // mensagem de um clique recusado: fica até o próximo clique (não é "a varredura parou")
 $("b-varrer").onclick = async () => {
   if (REPO) { window.open(`https://github.com/${REPO}/actions`, "_blank", "noopener"); return; }
-  $("varrer-erro").textContent = "";
+  const b = $("b-varrer"); erroBotao = false; $("varrer-erro").textContent = ""; b.disabled = true;
+  const acao = varredura.rodando ? "pausar" : "iniciar";
   try {
-    const r = await (await fetch(`/api/varredura/${varredura.rodando ? "pausar" : "iniciar"}`, { method: "POST" })).json();
-    varredura = r; if (r.ok === false) $("varrer-erro").textContent = maiuscula(r.erro) + ".";
-  } catch (e) { $("varrer-erro").textContent = "Não foi possível falar com o painel: " + e.message; }
-  desenharBotao(); atualizar();
+    const resp = await fetch(`/api/varredura/${acao}`, { method: "POST", headers: { "X-Argos": "1" } });
+    const r = await resp.json().catch(() => ({}));
+    if (!resp.ok || r.ok === false) { erroBotao = true; $("varrer-erro").textContent = `Não foi possível ${acao}: ${r.erro || "erro " + resp.status}.`; }
+    else varredura = r;
+  } catch (e) { erroBotao = true; $("varrer-erro").textContent = "Não foi possível falar com o painel: " + e.message; }
+  b.disabled = false; desenharBotao(); atualizar();
 };
 
 /* ---------- filtro por situação (pílula): criado uma vez, depois só os números mudam ---------- */
@@ -872,7 +922,7 @@ function montarNav() {
   const aba = (s, nome, curto) => {
     const n = el("b", { text: "—" });
     const b = el("button", { class: "aba", "aria-pressed": "false", onclick: () => { filtro = s; redesenharFiltrados(); } },
-      s ? icone(s) : null, el("span", { class: "longo", text: nome }), el("span", { class: "curto", "aria-hidden": "true", text: curto }), n);
+      s ? icone(s) : null, el("span", { class: "longo", text: nome }), el("span", { class: "curto", text: curto }), n);
     abasNav.set(s, { b, n }); return b;
   };
   $("nav").replaceChildren(aba(null, "Todas", "Todas"), ...ORDEM.map(s => aba(s, STATUS[s], CURTO[s])));
@@ -882,12 +932,13 @@ function desenharNav() {
   for (const [s, { b, n }] of abasNav) {
     const v = String(resumo ? (s ? st[s] || 0 : total) : "—"); if (n.textContent !== v) n.textContent = v;
     b.setAttribute("aria-pressed", filtro === s);
+    b.setAttribute("aria-label", `${s ? STATUS[s] : "Todas as situações"}: ${v} ${v === "1" ? "estrela" : "estrelas"}`);
   }
 }
 montarNav();
 
 /* ---------- leituras recentes, faixa de aviso e mira ---------- */
-const ROTULO = { candidata_nova: "CANDIDATA · NÃO CONFIRMADA", conhecida: "VARIÁVEL CONHECIDA", contaminada: "POSSÍVEL CONTAMINAÇÃO", duvidosa: "DUVIDOSA", artefato: "ARTEFATO", sem_deteccao: "SEM SINAL" };
+const ROTULO = { candidata_nova: "CANDIDATA · NÃO CONFIRMADA", conhecida: "VARIÁVEL CONHECIDA", contaminada: "POSSÍVEL CONTAMINAÇÃO", duvidosa: "DUVIDOSA", artefato: "ARTEFATO", sem_deteccao: "SEM DETECÇÃO" };
 /* Miniatura REAL do céu em torno da estrela: serviço hips2fits do CDS sobre o levantamento DSS2 (7′ de lado) */
 const miniatura = (ra, dec) => "https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=276&height=120&fov=0.12&projection=TAN&coordsys=icrs&format=jpg&ra=" + ra + "&dec=" + dec;
 let assinaturaLeituras = null, faixaVista = 0;
@@ -898,22 +949,26 @@ function desenharTempo() {
     assinaturaLeituras = assinatura;
     definir("tempo-sub", rec.length ? `${rec.length} mais recentes` : "");
     $("leituras").replaceChildren(...(rec.length ? rec.map(r => el("button", { class: "leitura" + (r.status === "candidata_nova" ? " achado" : ""), "data-id": r.id,
-        onclick: () => abrir(r.id), title: `Abrir o relatório de TIC ${r.tic}` },
+        onclick: () => abrir(r.id), title: `Abrir o relatório de TIC ${r.tic}`,
+        "aria-label": `Abrir o relatório de TIC ${r.tic}: ${STATUS[r.status] || r.status}${r.periodo_d ? ", período " + fmt(r.periodo_d, 4) + " dias" : ""}, analisada ${quando(r.executado_em)}` },
       el("span", { class: "foto" + (r.ra == null ? " falhou" : "") }, r.ra == null ? null : el("img", { src: miniatura(r.ra, r.dec), alt: "", loading: "lazy", decoding: "async",
         onerror: e => e.target.parentNode.classList.add("falhou") })),
       el("span", { class: "txt" },
-        el("span", { class: "hud l1", text: `#${String(r.id).padStart(4, "0")} · ${new Date(r.executado_em).toLocaleTimeString("pt-BR")}` }),
+        el("span", { class: "hud l1", text: `#${String(r.id).padStart(4, "0")} · ${quando(r.executado_em)}` }),
         el("span", { class: "l2", style: `--cor:${cor(r.status)}` }, icone(r.status), STATUS[r.status] || r.status),
         el("span", { class: "l3 num", text: `TIC ${r.tic}` + (r.periodo_d ? ` · P ${fmt(r.periodo_d, 4)} d` : "") }))))
       : [el("div", { class: "vazio", text: "Nenhuma leitura ainda. Cada estrela analisada aparece aqui com a foto real do céu em volta dela." })]));
+    $("leituras").querySelectorAll(".foto").forEach(f => f.setAttribute("aria-hidden", "true"));
     marcarSelecao();
   }
   /* faixa: só para o que merece atenção, e só na leitura mais recente */
   const u = rec[0], f = $("faixa");
-  if (u && (u.status === "candidata_nova" || u.status === "conhecida") && u.id !== faixaVista) {
+  if (u && u.status === "candidata_nova" && u.id !== faixaVista) {   // só candidata: o P medido de uma "conhecida" pode não ser o dela
     if (f.dataset.id !== String(u.id)) {
       f.dataset.id = u.id; f.style.setProperty("--cor", u.status === "candidata_nova" ? "var(--achado)" : "#eef1ef");
-      f.replaceChildren(icone(u.status), el("span", { text: `${ROTULO[u.status]} // TIC ${u.tic}` + (u.periodo_d ? ` // P = ${fmt(u.periodo_d, 5)} d` : "") + (u.snr ? ` // S/N ${fmt(u.snr, 0)}` : "") + " // Abrir" }));
+      f.replaceChildren(icone(u.status), el("span", { "aria-hidden": "true", text: `${ROTULO[u.status]} · TIC ${u.tic}` + (u.periodo_d ? ` · P = ${fmt(u.periodo_d, 5)} d` : "") + (u.snr ? ` · S/N ${fmt(u.snr, 1)}` : "") + " · Abrir" }));
+      const leg = `Candidata, não confirmada: TIC ${u.tic}${u.periodo_d ? ", período " + fmt(u.periodo_d, 5) + " dias" : ""}. Abrir o relatório.`;
+      f.setAttribute("aria-label", leg); $("faixa-anuncio").textContent = leg;
       f.onclick = () => { faixaVista = u.id; f.style.display = "none"; abrir(u.id); };
     }
     f.style.display = "flex";
@@ -943,7 +998,7 @@ function atualizarMira() {
   const chave = linhas.join("|");
   if (m.dataset.t !== chave) { m.dataset.t = chave; $("mira-txt").replaceChildren(...(longe ? linhas : [el("b", { text: linhas[0] }), linhas[1], el("br"), linhas[2]])); }
 }
-(function laco() { atualizarMira(); requestAnimationFrame(laco); })();
+(function laco() { if (aladin) atualizarMira(); requestAnimationFrame(laco); })();
 
 /* ---------- lista ---------- */
 let assinaturaLista = null;
@@ -951,14 +1006,33 @@ function desenharLista() {
   const todas = dados.filter(a => !filtro || a.status === filtro).sort((a, b) => ORDEM.indexOf(a.status) - ORDEM.indexOf(b.status) || (b.snr || 0) - (a.snr || 0)), lista = todas.slice(0, 400);
   const assinatura = (filtro || "") + "|" + lista.map(a => a.id + a.status).join(",");
   if (assinatura === assinaturaLista) return; assinaturaLista = assinatura;
-  definir("lista-sub", (filtro ? STATUS[filtro] + " · " : "") + (todas.length > lista.length ? `mostrando as ${lista.length} primeiras de ${todas.length}` : `${todas.length} ${todas.length === 1 ? "estrela" : "estrelas"}`) + " · ordenadas por situação e S/N");
-  $("linhas").replaceChildren(...lista.map(a => el("tr", { tabindex: 0, "data-id": a.id, onclick: () => abrir(a.id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(a.id); } } },
-    el("td", { class: "num tic", text: `TIC ${a.tic}` }), el("td", {}, etiqueta(a.status)),
-    el("td", { class: "num dir c-tmag", text: fmt(a.tmag, 2) }), el("td", { class: "num dir", text: fmt(a.periodo_d, 5) }), el("td", { class: "num dir c-amp", text: fmtAmp(a.amplitude) }),
-    el("td", { class: "num dir", text: fmt(a.snr, 0) }), el("td", { class: "c-conf", text: a.confirmacao ? CONF[a.confirmacao] || a.confirmacao : "—" }),
+  const st = resumo?.status || {}, noBanco = filtro ? st[filtro] || 0 : Object.values(st).reduce((x, y) => x + y, 0);
+  const cortada = noBanco > todas.length ? ` · a lista traz as ${todas.length} análises mais recentes de ${noBanco}` : "";
+  definir("lista-sub", (filtro ? STATUS[filtro] + " · " : "") + (todas.length > lista.length ? `mostrando as ${lista.length} primeiras de ${todas.length}` : `${todas.length} ${todas.length === 1 ? "estrela" : "estrelas"}`) + cortada + " · ordenadas por situação e S/N · ↑/↓ para navegar");
+  $("linhas").replaceChildren(...lista.map((a, i) => el("tr", { tabindex: i === 0 ? 0 : -1, "data-id": a.id, onclick: () => abrir(a.id), onkeydown: teclaLinha },
+    el("td", { class: "num tic", text: `TIC ${a.tic}` }), el("td", {}, etiqueta(a.status),
+      falhaDeConsulta(a.justificativa) ? el("span", { class: "selo-st falha", title: "O status vem de uma consulta que falhou (rede), não de dúvida sobre o sinal: reprocessar", text: "consulta falhou" }) : null),
+    el("td", { class: "num dir c-tmag", text: fmt(a.tmag, 2) }),
+    el("td", { class: "num dir" + (a.status === "conhecida" && periodoDiferente(a.justificativa) ? " p-alerta" : ""),
+      title: a.status === "conhecida" && periodoDiferente(a.justificativa) ? "O período medido pelo TESS é diferente do catalogado: pode não ser o período desta variável" : a.sigma_periodo_d ? `± ${fmtSig(a.sigma_periodo_d, 2)} d (σ formal)` : "",
+      text: fmtPeriodo(a.periodo_d, a.sigma_periodo_d) + (a.status === "conhecida" && periodoDiferente(a.justificativa) ? " ≠ cat." : "") }),
+    el("td", { class: "num dir c-amp", text: fmtAmp(a.amplitude) }),
+    el("td", { class: "num dir", text: fmt(a.snr, 1) }), el("td", { class: "c-conf", text: a.confirmacao ? CONF[a.confirmacao] || a.confirmacao : "—" }),
     el("td", { class: "just c-just", title: texto(a.justificativa) }, el("div", { text: texto(a.justificativa) || "—" })))));
   definir("vazio", lista.length ? "" : dados.length ? "Nenhuma estrela nesta situação." : "O banco ainda está vazio. Use “Iniciar varredura” (ou, no terminal: argos autonomo).");
   marcarSelecao();
+}
+/* teclado na tabela: só uma linha entra no Tab; ↑/↓/Home/End movem, Enter/Espaço abrem */
+function teclaLinha(e) {
+  const tr = e.currentTarget, linhas = [...$("linhas").children], i = linhas.indexOf(tr);
+  const j = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? linhas.length - 1 : null;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(Number(tr.dataset.id)); return; }
+  if (j == null || j < 0 || j >= linhas.length) return;
+  e.preventDefault(); focarLinha(linhas[j]);
+}
+function focarLinha(tr) {
+  const linhas = [...$("linhas").children]; tr = tr || linhas.find(t => t.tabIndex === 0) || linhas[0]; if (!tr) return;
+  linhas.forEach(t => t.tabIndex = t === tr ? 0 : -1); tr.focus();
 }
 function marcarSelecao() {
   document.querySelectorAll("#linhas tr").forEach(t => t.setAttribute("aria-selected", t.dataset.id === String(selecionada)));
@@ -966,20 +1040,31 @@ function marcarSelecao() {
 }
 
 /* ---------- relatório da estrela ---------- */
-function curvaLinha(valores, { alt = 120, fechar = false, destaque = null } = {}) {
-  const W = 360, v = valores.map(x => x == null ? NaN : x), ok = v.filter(Number.isFinite);
-  const s = svg("svg", { class: "graf", viewBox: `0 0 ${W} ${alt}`, role: "img" });
-  if (ok.length < 2) return s;
-  const mn = Math.min(...ok), mx = Math.max(...ok), dy = (mx - mn) || 1, Y = y => 8 + (alt - 16) * (1 - (y - mn) / dy), X = i => W * i / (v.length - 1);
-  for (let i = 0; i <= 4; i++) s.append(svg("path", { d: `M0 ${8 + (alt - 16) * i / 4}H${W}`, stroke: "rgba(255,255,255,.07)" }));
+/* eixoY: "fluxo" (rótulos em ppt em torno da mediana) ou "relativo" (sem unidade física, só mín/máx);
+   eixoX: [rótulo esquerdo, rótulo direito, título]. Sem escala, ruído de 100 ppm parecia um eclipse de 45 %. */
+function curvaLinha(valores, { alt = 120, fechar = false, destaque = null, eixoY = null, eixoX = null, nome = "Gráfico" } = {}) {
+  const ML = eixoY ? 58 : 0, MB = eixoX ? 16 : 0, W = 360, v = valores.map(x => x == null ? NaN : x), ok = v.filter(Number.isFinite);
+  const s = svg("svg", { class: "graf", viewBox: `0 0 ${W} ${alt + MB}`, role: "img", "aria-label": nome });
+  if (ok.length < 2) return el("p", { class: "graf-vazio", text: "Pontos insuficientes para desenhar este gráfico." });
+  const mn = Math.min(...ok), mx = Math.max(...ok), dy = (mx - mn) || 1, Y = y => 8 + (alt - 16) * (1 - (y - mn) / dy), X = i => ML + (W - ML) * i / (v.length - 1);
+  if (eixoY) {
+    const med = ok.slice().sort((a, b) => a - b)[Math.floor(ok.length / 2)] || 1;
+    const rot = y => { if (eixoY !== "fluxo") return fmtSig(y, 2); const v = (y / med - 1) * 1000; return `${v >= 0 ? "+" : ""}${fmtSig(v, 3)} ppt`; };
+    s.append(svg("text", { x: ML - 4, y: 12, "text-anchor": "end", class: "eixo-t" }, rot(mx)), svg("text", { x: ML - 4, y: alt - 6, "text-anchor": "end", class: "eixo-t" }, rot(mn)));
+  }
+  if (eixoX) {
+    s.append(svg("text", { x: ML, y: alt + MB - 2, class: "eixo-t" }, eixoX[0]), svg("text", { x: W, y: alt + MB - 2, "text-anchor": "end", class: "eixo-t" }, eixoX[1]));
+    if (eixoX[2]) s.append(svg("text", { x: ML + (W - ML) / 2, y: alt + MB - 2, "text-anchor": "middle", class: "eixo-t" }, eixoX[2]));
+  }
+  for (let i = 0; i <= 4; i++) s.append(svg("path", { d: `M${ML} ${8 + (alt - 16) * i / 4}H${W}`, stroke: "rgba(255,255,255,.07)" }));
   let d = "", aberto = false;
   v.forEach((y, i) => { if (!Number.isFinite(y)) { aberto = false; return; } d += (aberto ? "L" : "M") + X(i).toFixed(1) + " " + Y(y).toFixed(1); aberto = true; });
-  if (fechar) s.append(svg("path", { d: d + `L${W} ${alt}L0 ${alt}Z`, fill: "rgba(238,241,239,.07)" }));
+  if (fechar) s.append(svg("path", { d: d + `L${W} ${alt}L${ML} ${alt}Z`, fill: "rgba(238,241,239,.07)" }));
   s.append(svg("path", { d, fill: "none", stroke: "#eef1ef", "stroke-width": 1.3, "stroke-linejoin": "round" }));
   if (destaque) {   // região de menor brilho destacada, como a parte vermelha do ônibus
     const i0 = v.indexOf(mn), a = Math.max(0, i0 - destaque), b = Math.min(v.length - 1, i0 + destaque);
     let dd = ""; for (let i = a; i <= b; i++) if (Number.isFinite(v[i])) dd += (dd ? "L" : "M") + X(i).toFixed(1) + " " + Y(v[i]).toFixed(1);
-    s.append(svg("rect", { x: X(a), y: 0, width: X(b) - X(a), height: alt, fill: "var(--alerta)", "fill-opacity": .13 }));
+    s.append(svg("rect", { x: X(a), y: 0, width: X(b) - X(a), height: alt, fill: "var(--alerta)", "fill-opacity": .10 }));
     s.append(svg("path", { d: dd, fill: "none", stroke: "var(--alerta)", "stroke-width": 1.8 }));
   }
   return s;
@@ -988,6 +1073,21 @@ function tracos(fracao, corAtiva) {
   const s = svg("svg", { class: "tracos", viewBox: "0 0 200 26", preserveAspectRatio: "none", "aria-hidden": "true" }), n = 50;
   for (let i = 0; i < n; i++) s.append(svg("rect", { x: i * 4, y: i % 5 === 0 ? 2 : 7, width: 1.4, height: i % 5 === 0 ? 20 : 12, fill: i / n < fracao ? corAtiva : "rgba(255,255,255,.18)" }));
   return s;
+}
+/* variação pico a pico de uma curva de fluxo (mediana por fase), em fração do fluxo mediano */
+function picoAPico(valores) { const ok = (valores || []).filter(Number.isFinite); if (ok.length < 3) return null; const o = ok.slice().sort((a, b) => a - b); return (o[o.length - 1] - o[0]) / (o[Math.floor(o.length / 2)] || 1); }
+/* dobra a série no tempo (já em caixas) em P/2, P e 2P — só quando a caixa é bem menor que o período */
+function dobrasPeriodo(des, P) {
+  if (!des || !des.tempo || !P || des.t_fim == null) return null;
+  const n = des.tempo.length, passo = (des.t_fim - des.t_inicio) / Math.max(1, n - 1), fig = [];
+  for (const [nome, f] of [["P/2", .5], ["P", 1], ["2P", 2]]) {
+    const Pf = P * f; if (passo > Pf / 12) return { motivo: `as caixas da série (${fmtSig(passo * 24, 2)} h) são largas demais para dobrar em ${nome} = ${fmtSig(Pf * 24, 3)} h` };
+    const nb = 40, soma = new Array(nb).fill(0), cont = new Array(nb).fill(0);
+    des.tempo.forEach((y, i) => { if (!Number.isFinite(y)) return; const fase = (((des.t_inicio + i * passo) / Pf) % 1 + 1) % 1, k = Math.min(nb - 1, Math.floor(fase * nb)); soma[k] += y; cont[k]++; });
+    const med = soma.map((x, k) => cont[k] ? x / cont[k] : null);
+    fig.push(el("figure", {}, curvaLinha([...med, ...med], { alt: 70, nome: `Curva dobrada em ${nome}` }), el("figcaption", { text: `${nome} = ${fmtSig(Pf, 5)} d` })));
+  }
+  return { fig };
 }
 const bloco = (titulo, ...f) => el("section", { class: "bloco" }, titulo ? el("h3", { class: "hud", text: titulo }) : null, ...f);
 const X_FECHAR = () => { const s = svg("svg", { viewBox: "0 0 18 18", "aria-hidden": "true" }); s.append(svg("path", { d: "M4.5 4.5l9 9M13.5 4.5l-9 9" })); return s; };
@@ -1007,19 +1107,25 @@ async function abrir(id) {
   const conhecido = dados.find(x => x.id === id) || (resumo?.recentes || []).find(x => x.id === id);
   if (!jaAberto) $("rel").replaceChildren(cabecalhoRel(conhecido && conhecido.tic), el("div", { id: "rel-corpo" }, el("div", { class: "estado-rel", text: "Carregando o relatório…" })));
   document.body.classList.add("rel-aberto"); if (estreito) window.scrollTo(0, 0);
+  modalEstreito(true);
   let d;
-  try { const r = await fetch(`/api/analise/${id}`); d = await r.json(); if (!r.ok) throw new Error(d.erro || `erro ${r.status}`); }
-  catch (e) {
-    if (meu !== pedido) return;
-    $("rel").replaceChildren(cabecalhoRel(conhecido && conhecido.tic), el("div", { id: "rel-corpo" }, el("div", { class: "estado-rel", role: "alert" },
-      el("p", { class: "aviso-erro", text: "Não foi possível carregar este relatório." }), el("p", { class: "rot", style: "margin:8px 0 16px", text: String(e.message || e) }),
+  const erroRel = (titulo, e) => {
+    $("rel").replaceChildren(cabecalhoRel(conhecido && conhecido.tic), el("div", { id: "rel-corpo", tabindex: "0" }, el("div", { class: "estado-rel", role: "alert" },
+      el("p", { class: "aviso-erro", text: titulo }), el("p", { class: "rot", style: "margin:8px 0 16px", text: String(e.message || e) }),
       el("button", { class: "chave", text: "Tentar de novo", onclick: () => abrir(id) }))));
-    $("rel").focus(); return;
-  }
+    $("rel").focus();
+  };
+  try { const r = await fetch(`/api/analise/${id}`); d = await r.json(); if (!r.ok) throw new Error(d.erro || `erro ${r.status}`); }
+  catch (e) { if (meu !== pedido) return; erroRel("Não foi possível carregar este relatório.", e); return; }
   if (meu !== pedido) return;                      // o usuário já pediu outra estrela
+  try { montarRelatorio(d, id, jaAberto, conhecido); }
+  catch (e) { console.error("ARGOS: erro ao montar o relatório", e); erroRel("Erro interno do painel ao montar este relatório (os dados chegaram, o desenho falhou).", e); }
+}
+function montarRelatorio(d, id, jaAberto, conhecido) {
   const par = (k, v) => el("div", { class: "par" }, el("dt", { class: "num", text: k }), el("dd", { class: "num", text: v }));
   const celula = (k, v) => el("div", {}, el("dt", { text: k }), el("dd", { class: "num", text: v }));
-  const des = d.desenho, imgs = d.imagens || [], nomes = { "01_curvas_de_luz.png": "Curva de luz", "02_periodograma.png": "Periodograma", "03_curva_dobrada.png": "Curva dobrada" };
+  const des = d.desenho, imgs = (d.imagens || []).filter(n => n !== "pixels.png"), nomes = { "01_curvas_de_luz.png": "Curva de luz", "02_periodograma.png": "Periodograma", "03_curva_dobrada.png": "Curva dobrada" };
+  const temImgPixels = (d.imagens || []).includes("pixels.png"), ptp = des && picoAPico(des.dobrada);
   const area = el("div", { hidden: "", id: "graficos" }, ...imgs.map(n => el("img", { src: `/img/${d.id}/${n}`, alt: `${nomes[n] || n} — gráfico completo da análise`, loading: "lazy" })));
   /* força do sinal numa escala logarítmica de S/N: 5 (limiar) a 500 */
   const forca = d.snr ? Math.max(0, Math.min(1, Math.log10(d.snr / 5) / 2)) : 0;
@@ -1030,40 +1136,55 @@ async function abrir(id) {
     bloco("Sinal", d.periodo_d == null
       ? el("p", { class: "texto-situ", text: "Nenhum sinal periódico acima dos limiares." })
       : el("div", { class: "sinal" }, el("div", {}, tracos(forca, cor(d.status)), el("div", { class: "rot num", text: `Força do sinal · S/N ${fmt(d.snr, 0)}` })),
-          el("div", { style: "text-align:right" }, el("div", { class: "valor" }, numeroGrande(d.periodo_d, d.periodo_d < 1 ? 5 : 4, "d")), el("div", { class: "rot num", text: d.sigma_periodo_d == null ? "Período" : `Período · ± ${fmtSig(d.sigma_periodo_d, 2)} d` })))),
+          el("div", { style: "text-align:right" }, el("div", { class: "valor" }, numeroGrande(d.periodo_d, d.sigma_periodo_d > 0 ? casasDe(d.sigma_periodo_d) : d.periodo_d < 1 ? 5 : 4, "d")),
+            el("div", { class: "rot num", title: "σ formal do ajuste (Montgomery & O'Donoghue 1999): subestima a incerteza com ruído correlacionado ou poucos ciclos", text: d.sigma_periodo_d == null ? "Período · σ indisponível" : `Período · ± ${fmtSig(d.sigma_periodo_d, 2)} d (σ formal)` })))),
     ...(d.status === "candidata_nova" ? [el("div", { class: "nota-cand" }, el("b", { text: "Candidata, não confirmada. " }),
-      "O sinal passou nos filtros automáticos e não foi achado nos catálogos consultados. Isso não é uma descoberta: ainda falta a análise de pixels (de onde vem o sinal) e a revisão humana.")] : []),
+      "O sinal passou nos filtros automáticos, inclusive na localização da fonte do sinal nos pixels, e não foi achado nos catálogos consultados. Isso não é uma descoberta: falta a revisão humana e a verificação independente (veja o checklist do VSX abaixo).")] : []),
+    ...(d.status === "conhecida" && periodoDiferente(d.justificativa) ? [el("div", { class: "nota-cand" }, el("b", { text: "Período diferente do catálogo. " }),
+      "A estrela já está catalogada como variável, mas o período que o TESS mediu não bate com o catalogado: pode ser outra periodicidade, um artefato instrumental ou luz de vizinha. Não trate este período como o da variável.")] : []),
+    ...(d.status === "conhecida" && soGaiaDr4(d.justificativa) ? [el("div", { class: "nota-cand" }, el("b", { text: "Registrada só no Gaia DR4. " }),
+      "O Gaia DR4 marca a fonte como variável, mas ela não está no VSX nem nos outros catálogos com período. O período do TESS não foi comparado com nada; veja na aba Evidências se há vizinhas capazes de produzir o sinal.")] : []),
+    ...(falhaDeConsulta(d.justificativa) ? [el("div", { class: "nota-cand" }, el("b", { text: "Status por falha de consulta. " }),
+      "Esta estrela não está nesta situação por dúvida sobre o sinal: uma consulta (rede) falhou e o sistema não pôde decidir. Precisa ser reprocessada.")] : []),
     bloco("Por que esta situação", ...(d.justificativa ? paragrafos(d.justificativa) : [el("p", { class: "texto-situ", text: "—" })])),
-    ...(des && des.dobrada ? [bloco("Curva de luz dobrada no período", curvaLinha([...des.dobrada, ...des.dobrada], { alt: 130, destaque: 6 }),
-      el("div", { class: "rot", text: "Dois ciclos · mediana do brilho medido em cada fase · em vermelho, o mínimo" }))] : []),
-    bloco("Medidas", el("dl", { class: "grade" }, celula("Amplitude", fmtAmp(d.amplitude)), celula("Brilho (Tmag)", fmt(d.tmag, 2)),
-      celula("Temperatura", d.teff == null ? "—" : `${fmt(d.teff, 0)} K`), celula("Luz do alvo na abertura", d.crowdsap == null ? "—" : `${fmt(d.crowdsap * 100, 0)} %`),
-      celula("Setores do TESS", d.setores ? String(d.setores).split(",").join(", ") : "—"), celula("Origem dos dados", d.autor_dados || "—"))));
+    ...(des && des.dobrada ? [bloco("Curva de luz dobrada no período", curvaLinha([...des.dobrada, ...des.dobrada], { alt: 130, destaque: 6, eixoY: "fluxo", eixoX: ["fase 0", "2", "fase"], nome: `Curva dobrada em P = ${fmtPeriodo(d.periodo_d, d.sigma_periodo_d)} d, dois ciclos${ptp != null ? ", variação pico a pico " + fmtSig(ptp * 1000, 3) + " ppt" : ""}` }),
+      el("div", { class: "rot", text: `Dois ciclos · mediana do fluxo em cada fase, em partes por mil (ppt) em torno da mediana${ptp != null ? ` · variação pico a pico ${fmtSig(ptp * 1000, 3)} ppt` : ""} · em vermelho, o mínimo` }))] : []),
+    ...(d.periodo_d && des ? (() => { const dd = dobrasPeriodo(des, d.periodo_d); return !dd ? [] : [bloco("Dobras em P/2, P e 2P",
+      ...(dd.fig ? [el("div", { class: "pequenos" }, ...dd.fig), el("p", { class: "rot", style: "margin-top:8px", text: "Feitas com a série no tempo (em caixas). Se a curva em 2P mostra dois mínimos diferentes, o período verdadeiro pode ser 2P (binária eclipsante); se P/2 já repete a forma, o período pode ser a metade." })]
+        : [el("p", { class: "texto-situ", text: "Não desenhadas: " + dd.motivo + "." })]))]; })() : []),
+    bloco("Medidas", el("dl", { class: "grade" },
+      celula("Semi-amplitude (senoide no pico principal)", fmtAmp(d.amplitude)), celula("Pico a pico (curva dobrada)", ptp == null ? "—" : fmtSig(ptp * 1000, 3) + " ppt"),
+      celula("Brilho (Tmag)", fmt(d.tmag, 2)), celula("Temperatura", d.teff == null ? "—" : `${fmt(d.teff, 0)} K`),
+      celula("Luz do alvo na abertura (CROWDSAP, SPOC)", d.crowdsap == null ? "—" : `${fmt(d.crowdsap * 100, 0)} %`), celula("Origem dos dados", d.autor_dados || "—"),
+      celula("Setores baixados", d.setores ? String(d.setores).split(",").join(", ") : "—"),
+      celula("Intervalo da curva desenhada", des && des.t_inicio != null ? `BTJD ${fmt(des.t_inicio, 1)} a ${fmt(des.t_fim, 1)}` : "—")),
+      el("p", { class: "rot", style: "margin-top:10px", text: "Semi-amplitude: metade da variação de uma senoide ajustada ao pico principal, em partes por mil (ppt) do fluxo; em eclipsantes fica bem abaixo da profundidade real. Pico a pico: da curva dobrada. CROWDSAP é a estimativa do SPOC para a abertura real; a estimativa do Gaia (aba Evidências) usa um raio fixo de 42″ e costuma dar outro valor. Nem todo setor baixado entra no ajuste final do período." })),
+    blocoChecklist(d));
 
   const pEvid = el("div", { role: "tabpanel", id: "p-evidencias", "aria-labelledby": "a-evidencias", hidden: "" },
+    blocoPixels(d.pixels, temImgPixels ? `/img/${d.id}/pixels.png` : null),
     el("section", { class: "bloco", id: "bloco-viz" }, el("h3", { class: "hud", text: "Vizinhança no Gaia DR4" }), el("p", { class: "texto-situ", text: "Consultando as estrelas vizinhas…" })),
     ...(sf ? [bloco("Outro instrumento",
       ...(sf.gaia_dr4 ? [el("div", { class: "linha" }, el("span", { text: "◆", "aria-hidden": "true" }), el("div", {}, el("div", { class: "num", text: `Gaia DR4 · ${sf.gaia_dr4.source_id}` }),
         el("div", { class: "sub num", text: `variabilidade: ${sf.gaia_dr4.phot_variable_flag || "—"} · classe: ${sf.gaia_dr4.phot_variable_best_class || "—"} · G ${fmt(sf.gaia_dr4.g_mag, 2)} · a ${fmt(sf.gaia_dr4.sep_arcsec, 2)}″` })))] : []),
       ...(sf.testes || []).map(t => el("div", { class: "linha" }, el("span", { "aria-hidden": "true", text: t.veredicto === "confirmado" ? "✓" : t.veredicto === "nao_confirmado" ? "✕" : "?",
         style: `color:${t.veredicto === "confirmado" ? "var(--ok)" : t.veredicto === "nao_confirmado" ? "var(--alerta)" : "var(--suave)"}` }),
-        el("div", {}, el("div", { text: `${t.fonte} — ${CONF[t.veredicto] || t.veredicto}` }), el("div", { class: "sub num", text: `${t.n_pontos ? t.n_pontos + " medidas em " + fmt(t.baseline_d / 365.25, 1) + " anos · " : ""}${texto(t.motivo)}` })))))] : []),
-    ...((d.consultas || []).length ? [bloco("Catálogos consultados", ...d.consultas.map(c => el("div", { class: "linha" },
-      el("span", { "aria-hidden": "true", text: !c.sucesso ? "✕" : c.n_registros ? "●" : "○", style: `color:${!c.sucesso ? "var(--alerta)" : c.n_registros ? "var(--texto)" : "var(--fraco)"}` }),
-      el("div", {}, el("div", { text: c.descricao }), el("div", { class: "sub num", text: !c.sucesso ? `consulta falhou: ${c.erro}` : c.n_registros
-        ? c.registros.map(r => `${r.nome ?? "?"}${r.tipo ? " · " + r.tipo : ""}${r.periodo_d ? " · P = " + fmtSig(r.periodo_d, 9) + " d" : ""} · a ${fmt(r.sep_arcsec, 1)}″`).join("  |  ") : "nenhum registro em 42″" })))))] : []),
+        el("div", {}, el("div", { text: `${t.fonte} — ${CONF[t.veredicto] || t.veredicto}${/falha de acesso/.test(t.motivo || "") ? " (consulta falhou)" : ""}` }), el("div", { class: "sub num", text: `${t.n_pontos ? t.n_pontos + " medidas em " + fmt(t.baseline_d / 365.25, 1) + " anos · " : ""}${t.mag_mediana != null ? "mag mediana " + fmt(t.mag_mediana, 2) + " · " : ""}${t.sep_arcsec != null ? "a " + fmt(t.sep_arcsec, 1) + "″ · " : ""}${texto(t.motivo)}` })))),
+      el("p", { class: "rot", style: "margin-top:10px", text: "“Período reencontrado” só diz que o mesmo período aparece em outro instrumento; não confirma a estrela como nova nem como variável de um tipo." }))] : []),
+    blocoCatalogos(d),
     ...((d.indicadores || []).length ? [bloco("Verificações", ...d.indicadores.map(i => { const nv = NIVEL[i.nivel] || NIVEL.informativo; return el("div", { class: "linha" },
       el("span", { "aria-hidden": "true", text: nv[0], style: `color:${nv[1]}` }),
       el("div", {}, el("div", { class: "sub", text: `${nv[2]} · ${i.serie}` }), el("div", { text: texto(i.descricao) }))); }))] : []));
 
   const temCurvas = (des && (des.tempo || des.espectro)) || (d.frequencias || []).length || imgs.length;
   const pCurvas = el("div", { role: "tabpanel", id: "p-curvas", "aria-labelledby": "a-curvas", hidden: "" },
-    ...(des && des.tempo ? [bloco("Brilho ao longo do tempo", curvaLinha(des.tempo, { alt: 90 }),
-      el("div", { class: "rot num", text: `${fmt(des.t_fim - des.t_inicio, 1)} dias de observação do TESS` }))] : []),
-    ...(des && des.espectro ? [bloco("Espectro de frequências", curvaLinha(des.espectro, { alt: 90, fechar: true }),
-      el("div", { class: "rot num", text: `De ${fmt(des.f_min, 2)} a ${fmt(des.f_max, 1)} ciclos por dia · picos = periodicidades` }))] : []),
+    ...(des && des.tempo ? [bloco("Brilho ao longo do tempo", curvaLinha(des.tempo, { alt: 90, eixoY: "fluxo", eixoX: [`BTJD ${fmt(des.t_inicio, 1)}`, fmt(des.t_fim, 1), "tempo"], nome: "Fluxo do TESS ao longo do tempo" }),
+      el("div", { class: "rot num", text: `${fmt(des.t_fim - des.t_inicio, 1)} dias de observação do TESS (BTJD = BJD − 2457000) · fluxo em caixas, em ppt em torno da mediana · lacunas = sem dados` }))] : []),
+    ...(des && des.espectro ? [bloco("Espectro de frequências", curvaLinha(des.espectro, { alt: 90, fechar: true, eixoX: [`${fmt(des.f_min, 2)} c/d`, `${fmt(des.f_max, 1)} c/d`, "frequência"], nome: "Periodograma de Lomb-Scargle" }),
+      el("div", { class: "rot num", text: `Potência de Lomb-Scargle (relativa, sem unidade) de ${fmt(des.f_min, 2)} a ${fmt(des.f_max, 1)} ciclos por dia · picos = periodicidades${d.periodo_d ? ` · período adotado ${fmtPeriodo(d.periodo_d, d.sigma_periodo_d)} d = ${fmt(1 / d.periodo_d, 3)} c/d` : ""}${d.snr ? ` · S/N do pico ${fmt(d.snr, 1)}` : ""}` }))] : []),
     ...(d.fourier ? [blocoFourier(d.fourier)] : []),
-    ...((d.frequencias || []).length ? [bloco("Frequências extraídas", el("dl", {}, ...d.frequencias.slice(0, 8).map(f => par(`f${f.ordem} · ${fmt(f.frequencia, 4)} c/d`, `${fmtAmp(f.amplitude)} · ${f.harmonico || "independente"}`))))] : []),
+    ...((d.frequencias || []).length ? [bloco("Frequências extraídas", el("dl", {}, ...d.frequencias.slice(0, 8).map(f => par(`f${f.ordem} · ${fmt(f.frequencia, 4)} c/d`, `${fmtAmp(f.amplitude)} · ${f.harmonico || "independente"}`))),
+      el("p", { class: "rot", style: "margin-top:8px", text: "Amplitudes = semi-amplitude da senoide de cada frequência, em ppt do fluxo." }))] : []),
     ...(imgs.length ? [bloco("Gráficos completos", el("button", { class: "chave", "aria-expanded": "false", "aria-controls": "graficos", text: "Ver os gráficos completos da análise",
       onclick: e => { area.hidden = !area.hidden; e.target.setAttribute("aria-expanded", !area.hidden); e.target.textContent = area.hidden ? "Ver os gráficos completos da análise" : "Ocultar os gráficos"; } }), area)] : []),
     ...(temCurvas ? [] : [el("div", { class: "estado-rel", text: "Esta análise não tem curvas gravadas." })]));
@@ -1080,11 +1201,11 @@ async function abrir(id) {
     setTimeout(() => { e.target.textContent = "Copiar"; }, 1800); } });
   $("rel").replaceChildren(
     cabecalhoRel(d.tic, [el("div", { class: "rel-meta" }, etiqueta(d.status),
-      el("span", { class: "coord num" }, d.ra == null ? "Sem coordenadas" : `RA ${fmt(d.ra, 5)}° · Dec ${fmtSinal(d.dec, 5)}°`, d.ra == null ? null : copiar),
+      el("span", { class: "coord num", title: "Posição do catálogo de entrada do TESS (TIC), ICRS, época J2000; estrelas de movimento próprio alto já estão em outro lugar hoje" }, d.ra == null ? "Sem coordenadas" : `RA ${fmt(d.ra, 5)}° · Dec ${fmtSinal(d.dec, 5)}° (J2000)`, d.ra == null ? null : copiar),
       estudos.some(e => e.tic === d.tic) ? el("button", { class: "chave", text: "Ver estudo", title: "Estudo com vários instrumentos já feito para esta estrela", onclick: () => abrirEstudo(d.tic) })
         : REPO ? el("button", { class: "chave", text: "Pedir estudo", title: "Estudo desta estrela com TESS, Gaia, NEOWISE e ZTF",
             onclick: e => pedirEstudo(`Estudo: TIC ${d.tic}`, t => { e.target.textContent = "Pedido aberto no GitHub"; e.target.title = t; e.target.disabled = true; }) }) : null), abas]),
-    el("div", { id: "rel-corpo", tabindex: "-1" }, pResumo, pEvid, pCurvas,
+    el("div", { id: "rel-corpo", tabindex: "0" }, pResumo, pEvid, pCurvas,
       el("div", { class: "hud rastro", text: `Análise #${d.id} · ${new Date(d.executado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · config ${d.hash_config} · ${d.historico.length} análise(s) deste alvo` })));
   escolher("resumo");
   if (!jaAberto) $("rel").focus({ preventScroll: true });
@@ -1092,33 +1213,98 @@ async function abrir(id) {
   if (d.ra != null) irPara(d.ra, d.dec, 0.06);     // ~3,6′ de céu real: a abertura do TESS e as vizinhas ficam visíveis
   carregarVizinhas(id);
 }
+/* ---------- seções novas (pesquisa: Eclipsing Binary Patrol, LATTE, AAVSO VSX) ---------- */
+const VEREDITO_PIX = { pixels_no_alvo: ["no alvo", "var(--ok)", "✓"], pixels_em_vizinha: ["numa vizinha", "var(--alerta)", "✕"],
+  pixels_fora_do_alvo: ["fora do alvo e de toda vizinha catalogada", "var(--duvidosa)", "?"], pixels_inconclusivo: ["inconclusiva", "var(--suave)", "?"] };
+function blocoPixels(px, img) {
+  if (!px) return bloco("De onde vem o sinal (pixels)", el("p", { class: "texto-situ", text: "Análise de pixels não executada para esta estrela. Ela só roda para quem chega a candidata, porque baixa as imagens do TESS e leva minutos por setor." }));
+  const v = VEREDITO_PIX[px.veredito] || [px.veredito, "var(--suave)", "?"];
+  return bloco("De onde vem o sinal (pixels)",
+    el("p", { class: "texto-situ" }, el("b", { style: `color:${v[1]};font-weight:600`, text: `Localização ${v[0]}. ` }), texto(px.motivo || "")),
+    ...(px.setores || []).map(s => { const o = s.fonte_leste_norte_arcsec, e = s.sigma_leste_norte_arcsec, vv = VEREDITO_PIX[s.veredito] || [s.veredito, "var(--suave)", "?"];
+      const prox = (s.distancias || []).slice().sort((a, b) => (a.sigma ?? a.dist_sigma ?? 1e9) - (b.sigma ?? b.dist_sigma ?? 1e9))[0];
+      return el("div", { class: "linha" }, el("span", { "aria-hidden": "true", text: vv[2], style: `color:${vv[1]}` }),
+        el("div", {}, el("div", { class: "num", text: `Setor ${s.setor} · ${vv[0]}${s.snr_imagem != null ? ` · S/N da imagem do sinal ${fmt(s.snr_imagem, 1)}` : ""}` }),
+          el("div", { class: "sub num", text: [o ? `fonte do sinal a ${fmtSinal(o[0], 1)}″ leste, ${fmtSinal(o[1], 1)}″ norte do alvo${e ? ` (± ${fmt(e[0], 1)}″, ± ${fmt(e[1], 1)}″)` : ""}` : null,
+            s.n_blocos ? `${s.n_blocos} blocos no jackknife` : null, s.erro_tipo ? `erro: ${s.erro_tipo}` : null, texto(s.motivo)].filter(Boolean).join(" · ") }))); }),
+    img ? el("img", { src: img, alt: "Imagem média, imagem do sinal e localização da fonte do sinal, por setor", loading: "lazy" }) : null,
+    el("p", { class: "rot", style: "margin-top:10px", text: "Imagem do sinal = diferença entre os pixels no máximo e no mínimo do ciclo; a posição da fonte é ajustada com o modelo de PSF do TESS. Um pixel do TESS tem 21″: companheiras mais próximas que isso não se separam aqui." }));
+}
+/* Painel de catálogos: cada fonte consultada com o resultado, inclusive "falhou" e "não consultado" */
+function blocoCatalogos(d) {
+  const linhas = [], sf = d.segunda_fonte, estado = (txt, cls) => el("span", { class: "selo-st" + (cls ? " " + cls : ""), text: txt });
+  for (const c of d.consultas || []) linhas.push(el("div", { class: "linha" },
+    el("span", { "aria-hidden": "true", text: !c.sucesso ? "✕" : c.n_registros ? "●" : "○", style: `color:${!c.sucesso ? "var(--alerta)" : c.n_registros ? "var(--texto)" : "var(--fraco)"}` }),
+    el("div", {}, el("div", {}, c.descricao, !c.sucesso ? estado("falhou", "falha") : c.n_registros ? estado(`${c.n_registros} registro(s)`, "reg") : estado("sem registro")),
+      el("div", { class: "sub num", text: !c.sucesso ? `a consulta falhou (não significa ausência): ${texto(c.erro)}` : c.n_registros
+        ? c.registros.map(r => `${r.nome ?? "?"}${r.tipo ? " · " + r.tipo : ""}${r.periodo_d ? " · P = " + fmtSig(r.periodo_d, 9) + " d" : ""} · a ${fmt(r.sep_arcsec, 1)}″`).join("  |  ") : "nenhum registro até 42″ do alvo" }))));
+  if (sf) {
+    const g = sf.gaia_dr4;
+    linhas.push(el("div", { class: "linha" }, el("span", { "aria-hidden": "true", text: sf.erro_gaia ? "✕" : g ? "●" : "○", style: `color:${sf.erro_gaia ? "var(--alerta)" : "var(--texto)"}` }),
+      el("div", {}, el("div", {}, "Gaia DR4 — indicador e classe de variabilidade", sf.erro_gaia && !g ? estado("falhou", "falha") : g ? estado(g.phot_variable_flag || "sem indicador", g.phot_variable_flag === "VARIABLE" ? "reg" : "") : estado("sem fonte")),
+        el("div", { class: "sub num", text: g ? `fonte ${g.source_id} · classe ${g.phot_variable_best_class || "—"}${g.phot_variable_score != null ? ` (pontuação ${fmt(g.phot_variable_score, 2)}, não é probabilidade)` : ""} · G ${fmt(g.g_mag, 2)} · a ${fmt(g.sep_arcsec, 2)}″${sf.erro_gaia ? ` · parte da consulta falhou: ${texto(sf.erro_gaia)}` : ""}` : texto(sf.erro_gaia || "nenhuma fonte do Gaia DR4 casada") }))));
+  }
+  linhas.push(el("div", { class: "linha" }, el("span", { "aria-hidden": "true", text: "–", style: "color:var(--fraco)" }),
+    el("div", {}, el("div", {}, "SIMBAD", estado("não consultado")), el("div", { class: "sub", text: "O ARGOS ainda não consulta o SIMBAD; o VSX exige essa checagem antes de submeter uma variável nova." }))));
+  return bloco("Painel de catálogos", ...linhas,
+    el("p", { class: "rot", style: "margin-top:10px", text: `Consultas feitas na análise #${d.id} em ${new Date(d.executado_em).toLocaleString("pt-BR")}. “Falhou” é falta de resposta do serviço, não ausência de registro.` }));
+}
+/* Checklist do VSX (AAVSO): o que é exigido antes de submeter uma variável nova, com o estado de cada item nesta análise. */
+function blocoChecklist(d) {
+  if (d.periodo_d == null) return null;
+  const vsx = (d.consultas || []).find(c => c.catalogo === "B/vsx/vsx"), outras = (d.consultas || []).filter(c => c.catalogo !== "B/vsx/vsx");
+  const sf = d.segunda_fonte || {}, g = sf.gaia_dr4, px = d.pixels, altos = (d.indicadores || []).filter(i => i.nivel === "alto");
+  const item = (ok, titulo, sub, id) => { const [t, c] = ok === true ? ["✓", "var(--ok)"] : ok === false ? ["✕", "var(--alerta)"] : ["?", "var(--suave)"];
+    return el("div", { class: "check", ...(id ? { id } : {}) }, el("span", { text: t, style: `color:${c}`, "aria-label": ok === true ? "atendido" : ok === false ? "não atendido" : "não verificado" }), el("div", {}, el("div", { text: titulo }), sub ? el("div", { class: "sub", text: sub }) : null)); };
+  return bloco("Checklist do VSX (antes de chamar de variável nova)",
+    item(!vsx ? null : !vsx.sucesso ? null : vsx.n_registros === 0, "Não está no VSX", !vsx ? "VSX não consultado" : !vsx.sucesso ? "a consulta falhou" : vsx.n_registros ? `${vsx.n_registros} registro(s) a até 42″` : "nenhum registro a até 42″"),
+    item(outras.some(c => !c.sucesso) ? null : !outras.some(c => c.n_registros), "Não está nos outros catálogos de variáveis (VizieR)", outras.length ? `${outras.filter(c => c.sucesso && !c.n_registros).length} de ${outras.length} sem registro${outras.some(c => !c.sucesso) ? "; alguma consulta falhou" : ""}` : "não consultados"),
+    item(null, "Não está no SIMBAD", "não consultado pelo ARGOS: checar à mão"),
+    item(sf.erro_gaia && !g ? null : g ? g.phot_variable_flag !== "VARIABLE" : null, "Gaia DR4 não marca como variável", g ? `indicador ${g.phot_variable_flag || "ausente"}` : sf.erro_gaia ? "consulta falhou" : "sem fonte casada"),
+    item(altos.length ? false : true, "Artefatos instrumentais descartados", altos.length ? `${altos.length} verificação(ões) de nível alto (aba Evidências)` : "nenhuma verificação automática de nível alto"),
+    item(null, "Contaminação por vizinhas tratada", "carregando a vizinhança…", "check-viz"),
+    item(!px ? null : px.veredito === "pixels_no_alvo" ? true : px.veredito === "pixels_em_vizinha" || px.veredito === "pixels_fora_do_alvo" ? false : null, "Fonte do sinal localizada no alvo (pixels)", px ? (VEREDITO_PIX[px.veredito] || [px.veredito])[0] : "análise de pixels não executada"),
+    item(d.confirmacao === "confirmado" ? true : d.confirmacao === "nao_confirmado" ? false : null, "Mesmo período em outro instrumento", CONF[d.confirmacao] || "não testado"),
+    item(g ? true : null, "Posição precisa (fonte identificada no Gaia)", g ? `Gaia DR4 ${g.source_id}, a ${fmt(g.sep_arcsec, 2)}″` : "sem identificação no Gaia"),
+    item(d.snr >= 10 ? true : null, "Curva de luz clara", `S/N ${fmt(d.snr, 1)}${d.snr >= 10 ? "" : " (abaixo de 10: curva pouco convincente para o VSX)"}`),
+    item(null, "Revisão humana", "pendente: nada aqui é submetido sozinho"),
+    el("p", { class: "rot", style: "margin-top:10px", text: "Itens tirados das exigências do VSX (AAVSO) para variáveis novas. Mesmo com tudo ✓ isto não é descoberta: a submissão é feita por uma pessoa, depois de revisar os dados." }));
+}
 /* Vizinhas do Gaia DR4: quais poderiam, por conservação de fluxo, produzir o sinal observado */
 let camVizSim = null, camVizNao = null, anelAbertura = null;
 function limparVizinhas() { for (const c of [camVizSim, camVizNao, anelAbertura]) if (c) c.removeAll(); }
+let pedidoViz = 0;
 async function carregarVizinhas(id) {
-  limparVizinhas();
-  let v; try { v = await (await fetch(`/api/vizinhas/${id}`)).json(); } catch (e) { v = { avaliado: false, motivo: e.message }; }
-  if (selecionada !== id) return;                  // o usuário já abriu outra estrela
+  limparVizinhas(); const meu = ++pedidoViz;
+  let v;
+  try { const r = await fetch(`/api/vizinhas/${id}`); v = await r.json(); if (!r.ok) v = { avaliado: false, falha_acesso: true, motivo: `não foi possível carregar a vizinhança (erro ${r.status}: ${v.erro || "sem detalhes"})` }; }
+  catch (e) { v = { avaliado: false, falha_acesso: true, motivo: "não foi possível carregar a vizinhança: " + e.message }; }
+  if (selecionada !== id || meu !== pedidoViz) return;     // o usuário já abriu outra estrela (ou reabriu esta)
+  const cv = $("check-viz");
+  if (cv) cv.replaceWith((() => { const ok = !v.avaliado ? null : (v.capazes || 0) === 0;
+    const sub = !v.avaliado ? (v.falha_acesso ? "a consulta falhou" : "não avaliada") : v.capazes ? `${v.capazes} vizinha(s) do Gaia capaz(es) de produzir o sinal` : "nenhuma vizinha do Gaia capaz de produzir o sinal";
+    const [t, c] = ok === true ? ["✓", "var(--ok)"] : ok === false ? ["✕", "var(--alerta)"] : ["?", "var(--suave)"];
+    return el("div", { class: "check", id: "check-viz" }, el("span", { text: t, style: `color:${c}` }), el("div", {}, el("div", { text: "Contaminação por vizinhas tratada" }), el("div", { class: "sub", text: sub }))); })());
   const b = $("bloco-viz"); if (!b) return;
   const pct = x => x == null ? "—" : x >= 10 ? "> 1000 %" : fmtSig(100 * x, 3) + " %";
   const titulo = el("h3", { class: "hud", text: "Vizinhança no Gaia DR4" });
-  if (!v.avaliado) { b.replaceChildren(titulo, el("p", { class: "texto-situ", text: "Não avaliada: " + texto(v.motivo || v.erro || "sem dados") + "." })); return; }
+  if (!v.avaliado) { b.replaceChildren(titulo, el("p", { class: v.falha_acesso ? "aviso-erro" : "texto-situ", text: (v.falha_acesso ? "" : "Não avaliada: ") + maiuscula(texto(v.motivo || v.erro || "sem dados")) + "." })); return; }
   const alvoTic = dados.find(x => x.id === id);
   const moveu = alvoTic && v.alvo ? Math.hypot((v.alvo.ra - alvoTic.ra) * Math.cos(alvoTic.dec * Math.PI / 180), v.alvo.dec - alvoTic.dec) * 3600 : 0;
   const dentro = (v.vizinhas || []).filter(x => x.na_abertura).sort((a, c) => (c.capaz === true) - (a.capaz === true) || a.sep_arcsec - c.sep_arcsec);
   b.replaceChildren(titulo,
-    el("div", { class: "sinal" }, el("div", {}, tracos(v.fracao_fluxo_alvo, "var(--texto)"), el("div", { class: "rot", text: "Parte da luz na abertura que é do alvo" })),
+    el("div", { class: "sinal" }, el("div", {}, tracos(v.fracao_fluxo_alvo, "var(--texto)"), el("div", { class: "rot", text: `Luz do alvo na abertura: estimativa pelo Gaia DR4 (banda G, raio de ${fmt(v.raio_abertura_arcsec, 0)}″)` })),
       el("div", { style: "text-align:right" }, el("div", { class: "valor" }, numeroGrande(100 * v.fracao_fluxo_alvo, 1, "%")))),
     el("p", { class: "texto-situ", style: "margin:12px 0", text: texto(v.resumo) + "." }),
     ...dentro.slice(0, 8).map(x => el("div", { class: "linha" },
       el("span", { "aria-hidden": "true", text: x.capaz ? "!" : "·", style: `color:${x.capaz ? "var(--alerta)" : "var(--fraco)"}` }),
-      el("div", {}, el("div", { class: "num", text: `a ${fmt(x.sep_arcsec, 1)}″ · ${fmt(x.delta_g, 1)} mag mais fraca · ${fmtSig(100 * x.fluxo_rel_alvo, 2)} % do brilho do alvo` }),
+      el("div", {}, el("div", { class: "num", text: `a ${fmt(x.sep_arcsec, 1)}″ · ${x.delta_g == null ? "brilho desconhecido" : x.delta_g >= 0 ? fmt(x.delta_g, 1) + " mag mais fraca" : fmt(-x.delta_g, 1) + " mag MAIS BRILHANTE"} · ${fmtSig(100 * x.fluxo_rel_alvo, 2)} % do brilho do alvo` }),
         el("div", { class: "sub num", text: x.capaz == null ? "sem amplitude para avaliar" : x.capaz
           ? `poderia produzir o sinal se variasse ${pct(x.amplitude_necessaria)} do próprio brilho`
           : `excluída: teria que variar ${pct(x.amplitude_necessaria)} do próprio brilho` })))),
     ...(dentro.length > 8 ? [el("p", { class: "rot", style: "margin-top:10px", text: `E mais ${dentro.length - 8} fonte(s) mais fracas na abertura.` })] : []),
     ...(moveu > 4 ? [el("p", { class: "texto-situ", style: "margin-top:12px", text: `Os círculos estão onde o Gaia mediu a estrela em 2017. Ela está ${fmt(moveu, 0)}″ fora da posição do catálogo de entrada (época 2000): é uma estrela de movimento próprio alto, e na fotografia, que é mais antiga, aparece deslocada.` })] : []),
-    el("p", { class: "rot", style: "margin-top:12px", text: "Critério: conservação de fluxo, com brilhos na banda G e margem de 2,5× para a banda do TESS. Não vê companheiras a menos de ~0,5″. Círculos no mapa: um pixel do TESS (21″) e a abertura típica (42″); cruzes vermelhas: vizinhas que poderiam produzir o sinal." }));
+    el("p", { class: "rot", style: "margin-top:12px", text: "Critério: conservação de fluxo, com brilhos na banda G e margem de 2,5× para a banda do TESS. Não vê companheiras a menos de ~0,5″. Círculos no mapa: raio de 21″ (1 pixel do TESS) e raio de 42″ (abertura típica); cruzes vermelhas: vizinhas que poderiam produzir o sinal. Esta estimativa difere do CROWDSAP do SPOC (aba Resumo), que usa a abertura real." }));
   if (!aladin || !v.alvo) return;
   if (!anelAbertura) {
     anelAbertura = A.graphicOverlay({ color: "#eef1ef", lineWidth: 1.5 }); aladin.addOverlay(anelAbertura);
@@ -1127,17 +1313,23 @@ async function carregarVizinhas(id) {
   }
   anelAbertura.add(A.circle(v.alvo.ra, v.alvo.dec, 21 / 3600));                       // um pixel do TESS
   anelAbertura.add(A.circle(v.alvo.ra, v.alvo.dec, v.raio_abertura_arcsec / 3600));   // abertura típica
-  camVizSim.addSources(v.vizinhas.filter(x => x.capaz).map(x => A.source(x.ra, x.dec, { name: "possível origem" })));
-  camVizNao.addSources(v.vizinhas.filter(x => x.na_abertura && !x.capaz).map(x => A.source(x.ra, x.dec, { name: "excluída" })));
+  camVizSim.addSources((v.vizinhas || []).filter(x => x.capaz).map(x => A.source(x.ra, x.dec, { name: "possível origem" })));
+  camVizNao.addSources((v.vizinhas || []).filter(x => x.na_abertura && !x.capaz).map(x => A.source(x.ra, x.dec, { name: "excluída" })));
 }
 function fechar() {
   if (!document.body.classList.contains("rel-aberto")) return;
-  document.body.classList.remove("rel-aberto"); selecionada = null; pedido++; limparVizinhas(); marcarSelecao();
+  document.body.classList.remove("rel-aberto"); selecionada = null; pedido++; limparVizinhas(); marcarSelecao(); modalEstreito(false);
   if (resumo) { desenharCeu(); assinaturaCampo = ""; desenharCampo(); }
   if (matchMedia("(max-width: 1100px)").matches) window.scrollTo(0, rolagemAntes);
   if (focoAntes && focoAntes.isConnected) focoAntes.focus({ preventScroll: true }); focoAntes = null;
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
+/* Tela estreita: o relatório cobre a página como folha inferior; o resto fica inerte (o foco não escapa para trás dela). */
+function modalEstreito(on) {
+  const estreito = on && matchMedia("(max-width: 1100px)").matches;
+  for (const id of ["palco", "esq", "lista", "tempo", "hr", "nav", "selo-estreito"]) { const e = $(id); if (e) e.inert = estreito; }
+  const r = $("rel"); if (estreito) { r.setAttribute("role", "dialog"); r.setAttribute("aria-modal", "true"); } else { r.setAttribute("role", "region"); r.removeAttribute("aria-modal"); }
+}
 
 /* ---------- estudo sob demanda: marcar uma estrela e pedir um estudo com vários instrumentos ---------- */
 const REPO = window.ARGOS_REPO || null;        // só existe na página publicada: os pedidos viram tarefas no GitHub
@@ -1150,9 +1342,11 @@ function pedirEstudo(titulo, aviso) {
   window.open(linkPedido(titulo), "_blank", "noopener");
   aviso("Abri o GitHub em outra aba: confirme o pedido lá. O estudo leva de 10 a 20 minutos e depois aparece em “Estudos pedidos”.");
 }
+let assinaturaEstudos = null;
 async function carregarEstudos() {
   try { const r = await fetch("/api/estudos"); estudos = r.ok ? await r.json() : []; } catch (e) { estudos = []; }
   definir("estudos-n", estudos.length ? String(estudos.length) : "");
+  const ass = JSON.stringify(estudos.map(e => [e.tic, e.situacao])); if (ass === assinaturaEstudos) return; assinaturaEstudos = ass;
   $("estudos-lista").replaceChildren(...estudos.map(e => el("button", { class: "estudo-item", onclick: () => abrirEstudo(e.tic) },
     el("span", { class: "num", text: `TIC ${e.tic}` }), el("span", { text: SITUACAO_ESTUDO[e.situacao] || e.situacao }))));
   definir("estudos-dica", estudos.length ? "Para pedir outro: aproxime o mapa e clique numa estrela, ou abra o relatório de uma já analisada."
@@ -1175,14 +1369,18 @@ $("atlas").addEventListener("click", e => {
   const r = $("atlas").getBoundingClientRect(), w = aladin.pix2world(e.clientX - r.left, e.clientY - r.top);
   if (w && Number.isFinite(w[0]) && Number.isFinite(w[1])) marcar(w[0], w[1]);
 });
-/* Pontos reais de uma série (nada é ligado nem interpolado). Eixo vertical entre os percentis 1 e 99. */
-function nuvem(xs, ys, alt = 90) {
-  const W = 360, s = svg("svg", { class: "graf pontos", viewBox: `0 0 ${W} ${alt}`, role: "img" }), ok = ys.filter(Number.isFinite);
-  if (ok.length < 2) return s;
+/* Pontos reais de uma série (nada é ligado nem interpolado). Eixo vertical entre os percentis 1 e 99 (pontos além
+   disso ficam presos na borda: mínimos de eclipse muito estreitos podem aparecer achatados). */
+function nuvem(xs, ys, alt = 90, { rotY = v => fmtSig(v, 3), eixoX = null, nome = "Gráfico de pontos", minimo = 2 } = {}) {
+  const ML = 58, MB = eixoX ? 16 : 0, W = 360, s = svg("svg", { class: "graf pontos", viewBox: `0 0 ${W} ${alt + MB}`, role: "img", "aria-label": nome }), ok = ys.filter(Number.isFinite);
+  if (ok.length < minimo) return el("p", { class: "graf-vazio", text: `Pontos insuficientes para desenhar (${ok.length}).` });
   const ord = ok.slice().sort((a, b) => a - b), lo = ord[Math.floor(ord.length * .01)], hi = ord[Math.ceil(ord.length * .99) - 1], dy = (hi - lo) || 1;
   const x0 = Math.min(...xs), dx = (Math.max(...xs) - x0) || 1;
-  for (let i = 0; i <= 4; i++) s.append(svg("path", { d: `M0 ${8 + (alt - 16) * i / 4}H${W}`, stroke: "rgba(255,255,255,.07)" }));
-  xs.forEach((x, i) => { const y = Math.max(lo, Math.min(hi, ys[i])); s.append(svg("circle", { cx: (4 + (W - 8) * (x - x0) / dx).toFixed(1), cy: (8 + (alt - 16) * (1 - (y - lo) / dy)).toFixed(1), r: 1.4, fill: "#eef1ef", "fill-opacity": .7 })); });
+  for (let i = 0; i <= 4; i++) s.append(svg("path", { d: `M${ML} ${8 + (alt - 16) * i / 4}H${W}`, stroke: "rgba(255,255,255,.07)" }));
+  s.append(svg("text", { x: ML - 4, y: 12, "text-anchor": "end", class: "eixo-t" }, rotY(hi)), svg("text", { x: ML - 4, y: alt - 6, "text-anchor": "end", class: "eixo-t" }, rotY(lo)));
+  if (eixoX) s.append(svg("text", { x: ML, y: alt + MB - 2, class: "eixo-t" }, eixoX[0]), svg("text", { x: W, y: alt + MB - 2, "text-anchor": "end", class: "eixo-t" }, eixoX[1]),
+    ...(eixoX[2] ? [svg("text", { x: ML + (W - ML) / 2, y: alt + MB - 2, "text-anchor": "middle", class: "eixo-t" }, eixoX[2])] : []));
+  xs.forEach((x, i) => { const y = Math.max(lo, Math.min(hi, ys[i])); s.append(svg("circle", { cx: (ML + 4 + (W - ML - 8) * (x - x0) / dx).toFixed(1), cy: (8 + (alt - 16) * (1 - (y - lo) / dy)).toFixed(1), r: 1.4, fill: "#eef1ef", "fill-opacity": .7 })); });
   return s;
 }
 /* Forma da curva: razões de amplitude e diferenças de fase entre harmônicos (só o que foi medido com significância). */
@@ -1191,9 +1389,10 @@ function blocoFourier(fo) {
   if (!fo.medido) return bloco("Forma da curva (Fourier)", el("p", { class: "texto-situ", text: "Não medida: " + texto(fo.motivo || "sem detalhes") + "." }));
   const par2 = (k, v) => el("div", { class: "par" }, el("dt", { class: "num", text: k }), el("dd", { class: "num", text: v }));
   const pm = (v, s, casas) => v == null ? "não definido" : `${fmt(v, casas)} ± ${fmtSig(s, 2)}`;
-  const h1 = fo.harmonicos[0];
+  const h1 = (fo.harmonicos || [])[0];
+  if (!h1) return bloco("Forma da curva (Fourier)", el("p", { class: "texto-situ", text: "Medida sem harmônicos gravados." }));
   return bloco("Forma da curva (Fourier)", el("dl", {},
-      par2("Amplitude do 1º harmônico", `${fmt(h1.amplitude_mag * 1000, 1)} ± ${fmtSig(h1.sigma_amplitude_mag * 1000, 2)} mmag`),
+      par2("Amplitude do 1º harmônico", `${fmt(h1.amplitude_mag * 1000, casasDe(h1.sigma_amplitude_mag * 1000, 1))} ± ${fmtSig(h1.sigma_amplitude_mag * 1000, 2)} mmag`),
       par2("R21 = A2 / A1", pm(fo.R21, fo.sigma_R21, 3)), par2("φ21 (rad)", pm(fo.phi21, fo.sigma_phi21, 2)),
       par2("R31 = A3 / A1", pm(fo.R31, fo.sigma_R31, 3)), par2("φ31 (rad)", pm(fo.phi31, fo.sigma_phi31, 2)),
       par2("Harmônicos significativos", `${fo.n_harmonicos_significativos} de ${fo.harmonicos.length}`)),
@@ -1214,7 +1413,7 @@ function blocoMinimos(mi) {
       par2("Mínimo de referência (BJD)", `${ef.t0_bjd.toFixed(5)} ± ${fmtSig(ef.sigma_t0_d, 2)}`),
       par2("Dispersão do O−C", `${fmtSig(mi.rms_o_c_min * 60, 3)} s`), par2("Erro mediano de um tempo", `${fmtSig(mi.erro_mediano_min * 60, 3)} s`),
       ...(mi.fase_do_secundario != null ? [par2("Fase do eclipse secundário", fmt(mi.fase_do_secundario, 4))] : [])),
-    nuvem(prim.map(x => x.epoca), prim.map(x => x.o_c_min)),
+    nuvem(prim.map(x => x.epoca), prim.map(x => x.o_c_min), 90, { rotY: v => `${fmtSig(v * 60, 3)} s`, eixoX: [`ciclo ${Math.min(...prim.map(x => x.epoca))}`, `ciclo ${Math.max(...prim.map(x => x.epoca))}`, "O−C"], nome: "Diagrama O−C dos eclipses primários" }),
     el("div", { class: "rot num", text: "O−C dos eclipses primários (minutos) ao longo dos ciclos. Reta inclinada = período errado; curva = período mudando; onda = terceiro corpo." }),
     mi.observacao ? el("p", { class: "texto-situ", style: "margin-top:10px", text: maiuscula(texto(mi.observacao)) + "." }) : null,
     el("button", { class: "chave", style: "margin-top:12px", text: "Copiar a tabela de mínimos", onclick: async e => { try { await navigator.clipboard.writeText(tabela); e.target.textContent = "Tabela copiada"; } catch (err) { e.target.textContent = "Não copiou"; } } }),
@@ -1226,7 +1425,7 @@ async function carregarCmd() { if (fundoCmd) return fundoCmd; try { const r = aw
 function diagramaCmd(f, cor, mg, pontos = null, W = 360, H = 300) {
   const ml = 34, mb = 26, pw = W - ml - 6, ph = H - mb - 6;
   const X = c => ml + pw * (c - f.cor.min) / (f.cor.max - f.cor.min), Y = m => 6 + ph * (m - f.mag.min) / (f.mag.max - f.mag.min);   // mais brilhante em cima
-  const s = svg("svg", { class: "graf", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Diagrama cor-magnitude" });
+  const s = svg("svg", { class: "graf", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Diagrama cor-magnitude (magnitude absoluta M_G contra cor BP − RP)" });
   const dw = pw / f.cor.n, dh = ph / f.mag.n; let mx = 0; for (const col of f.contagem) for (const v of col) if (v > mx) mx = v;
   const lm = Math.log(1 + mx); let d = {};
   f.contagem.forEach((col, i) => col.forEach((v, j) => { if (!v) return; const o = Math.max(1, Math.round(9 * Math.log(1 + v) / lm)); (d[o] ||= []).push(`M${(ml + i * dw).toFixed(1)} ${(6 + j * dh).toFixed(1)}h${dw.toFixed(2)}v${dh.toFixed(2)}h-${dw.toFixed(2)}z`); }));
@@ -1234,7 +1433,8 @@ function diagramaCmd(f, cor, mg, pontos = null, W = 360, H = 300) {
   for (const m of [0, 5, 10, 15]) { s.append(svg("path", { d: `M${ml} ${Y(m)}H${W - 6}`, stroke: "rgba(255,255,255,.07)" })); s.append(svg("text", { x: ml - 6, y: Y(m) + 4, "text-anchor": "end", class: "eixo" }, String(m))); }
   for (const c of [0, 1, 2, 3, 4]) s.append(svg("text", { x: X(c), y: H - 10, "text-anchor": "middle", class: "eixo" }, String(c)));
   s.append(svg("text", { x: ml + pw / 2, y: H - 0.5, "text-anchor": "middle", class: "eixo" }, "cor BP − RP (azul → vermelho)"));
-  for (const [t, c, m] of [["sequência principal", 2.5, 7.2], ["gigantes", 1.9, -0.6], ["anãs brancas", 0.45, 14.2]]) s.append(svg("text", { x: X(c), y: Y(m), class: "eixo", "fill-opacity": .75 }, t));
+  s.append(svg("text", { x: 10, y: 6 + ph / 2, "text-anchor": "middle", class: "eixo", transform: `rotate(-90 10 ${6 + ph / 2})` }, "M_G (mag)"));
+  for (const [t, c, m] of [["sequência principal", 2.75, 9.4], ["gigantes", 1.9, -0.6], ["anãs brancas", 0.45, 14.2]]) s.append(svg("text", { x: X(c), y: Y(m), class: "eixo", "fill-opacity": .75 }, t));
   /* Todas as estrelas analisadas, com a forma e a cor da situação; as sem sinal por baixo. */
   for (const p of (pontos || []).slice().sort((a, b) => ORDEM.indexOf(b.status) - ORDEM.indexOf(a.status))) {
     if (!(p.cor >= f.cor.min && p.cor <= f.cor.max && p.mg >= f.mag.min && p.mg <= f.mag.max)) continue;
@@ -1278,7 +1478,8 @@ function blocosFicha(fi) {
   if (!id.encontrada) return [bloco("Ficha da estrela", el("p", { class: "texto-situ", text: "Não montada: " + texto(id.motivo || "estrela não identificada no Gaia DR4") + "." }))];
   const par2 = (k, v) => v == null ? null : el("div", { class: "par" }, el("dt", { text: k }), el("dd", { class: "num", text: v }));
   /* Mesma grandeza em fontes independentes: mediana e a faixa entre elas (a incerteza honesta). */
-  const faixa = (d, casas, un = "") => !d || !d.n ? null : d.n === 1 ? `${fmt(d.mediana, casas)}${un} (1 fonte)` : `${fmt(d.mediana, casas)}${un} (de ${fmt(d.minimo, casas)} a ${fmt(d.maximo, casas)}, ${d.n} fontes)`;
+  const faixa = (d, casas, un = "") => !d || !d.n ? null : d.n === 1 ? `${fmt(d.mediana, casas)}${un} (1 fonte)`
+    : d.n === 2 ? `${fmt(d.minimo, casas)} e ${fmt(d.maximo, casas)}${un} (2 métodos)` : `${fmt(d.mediana, casas)}${un} (de ${fmt(d.minimo, casas)} a ${fmt(d.maximo, casas)}, ${d.n} métodos)`;
   const dx = fi.distancia || {}, br = fi.brilho || {}, pa = fi.parametros || {}, po = fi.poeira || {}, mv = fi.movimento || {}, bi = fi.binaridade || {}, q = fi.quimica || {}, rx = fi.raios_x || {};
   const bj = dx.bailer_jones, ate = po.ate_a_estrela || {}, tot = po.coluna_total || {}, g = q.gaia_dr4 || {}, ha = g.h_alfa || {};
   const nota = t => el("p", { class: "rot", style: "margin-top:10px", text: t });
@@ -1295,7 +1496,7 @@ function blocosFicha(fi) {
       par2("Luminosidade", faixa(pa.luminosidade_Lsol, 3, " L☉")), par2("Massa", faixa(pa.massa_Msol, 2, " M☉")),
       par2("Idade", faixa(pa.idade_Gano, 1, " bilhões de anos")), par2("Gravidade (log g)", faixa(pa.logg, 2))),
     bi.aviso ? el("p", { class: "aviso-erro", style: "margin-top:10px", text: bi.aviso + "." }) : null,
-    nota(`Gaia DR4 ${id.gaia_dr4_source_id}, casada a ${fmt(id.sep_j2000_arcsec, 2)}″ da posição do TIC na época 2000. Distância: ${dx.origem || "—"}. A faixa entre parênteses é a diferença entre fontes independentes, não um erro formal.`)));
+    nota(`Gaia DR4 ${id.gaia_dr4_source_id}, casada a ${fmt(id.sep_j2000_arcsec, 2)}″ da posição do TIC na época 2000. Distância: ${dx.origem || "—"}. Os valores vêm de métodos diferentes, mas não independentes (vários usam a mesma fotometria e astrometria do Gaia): a faixa mostra o quanto eles discordam, não um erro formal.`)));
   const corCmd = br.bp_rp_sem_poeira ?? br.bp_rp;
   if (fundoCmd && br.M_G != null && corCmd != null) blocos.push(bloco("Onde ela fica entre as estrelas", diagramaCmd(fundoCmd, corCmd, br.M_G),
     nota(`Fundo: ${fundoCmd.n_estrelas.toLocaleString("pt-BR")} estrelas reais a menos de 200 pc (Gaia DR3), mais claro onde há mais estrelas. Em amarelo, esta estrela, com M_G = ${fmt(br.M_G, 2)} e cor ${fmt(corCmd, 2)}${br.bp_rp_sem_poeira != null ? " (já sem o efeito da poeira)" : ""}. Eixo vertical: magnitude absoluta, mais brilhante em cima. Uma binária não resolvida aparece até 0,75 mag acima do lugar de cada componente.`)));
@@ -1328,7 +1529,7 @@ function blocosFicha(fi) {
       par2("[M/H] Gaia DR4", g.metalicidade_MH == null ? null : `${fmtSinal(g.metalicidade_MH, 2)} · calibrado ${fmtSinal(g.metalicidade_MH_calibrada, 2)}`),
       par2("[α/Fe] Gaia DR4", g.alfa_Fe == null ? null : fmtSinal(g.alfa_Fe, 2)),
       ...elems.map(e => par2(`${e.elemento}${e.firme ? "" : " (frágil)"}`, `${fmtSinal(e.valor, 2)}${e.inferior != null ? ` · de ${fmtSinal(e.inferior, 2)} a ${fmtSinal(e.superior, 2)}` : ""} · ${e.n_linhas ?? "?"} linha(s)`)),
-      par2("H-alfa", ha.largura_equivalente_nm == null ? null : `${fmtSinal(ha.largura_equivalente_nm, 3)} nm · ${ha.largura_equivalente_nm < 0 ? "emissão" : "absorção"}${ha.probabilidade_de_emissao != null ? ` · prob. de emissão ${fmt(ha.probabilidade_de_emissao * 100, 0)} %` : ""}`),
+      par2("H-alfa", ha.largura_equivalente_nm == null ? null : `${fmtSinal(ha.largura_equivalente_nm, 3)} nm · ${ha.largura_equivalente_nm >= 0 ? "absorção" : ha.probabilidade_de_emissao != null && ha.probabilidade_de_emissao < .5 ? "largura negativa (emissão incerta)" : "emissão"}${ha.probabilidade_de_emissao != null ? ` · prob. de emissão ${fmt(ha.probabilidade_de_emissao * 100, 0)} %` : ""}`),
       par2("Classe de emissão", g.classe_de_emissao), par2("Índice de atividade (Ca II)", g.indice_de_atividade_nm == null ? null : `${fmtSig(g.indice_de_atividade_nm, 2)} nm`),
       ...outras.map(([n, o]) => o == null ? par2(n, "consulta falhou") : !o.observada ? par2(n, "estrela não observada") : par2(n, `[Fe/H] ${fmtSinal(o.Fe_H, 2)} · ${fmt(o.teff_K, 0)} K${o.tipo_espectral ? " · " + o.tipo_espectral : ""}${(o.elementos || []).length ? ` · ${o.elementos.length} elementos` : ""}`)),
       ...outras.flatMap(([n, o]) => (o && o.elementos || []).map(e => par2(`${e.elemento} · ${n}`, fmtSinal(e.valor, 2) + (e.erro != null ? ` ± ${fmt(e.erro, 2)}` : ""))))),
@@ -1347,7 +1548,7 @@ function blocosFicha(fi) {
 async function abrirEstudo(tic) {
   const jaAberto = document.body.classList.contains("rel-aberto"), meu = ++pedido;
   if (!jaAberto) { focoAntes = document.activeElement; rolagemAntes = scrollY; }
-  selecionada = null; marcarSelecao(); limparVizinhas();
+  selecionada = null; marcarSelecao(); limparVizinhas(); modalEstreito(true);
   $("rel").replaceChildren(cabecalhoRel(tic), el("div", { id: "rel-corpo" }, el("div", { class: "estado-rel", text: "Carregando o estudo…" })));
   document.body.classList.add("rel-aberto"); if (matchMedia("(max-width: 1100px)").matches) window.scrollTo(0, 0);
   let d;
@@ -1355,37 +1556,53 @@ async function abrirEstudo(tic) {
   catch (e) { if (meu !== pedido) return;
     $("rel").replaceChildren(cabecalhoRel(tic), el("div", { id: "rel-corpo" }, el("div", { class: "estado-rel", role: "alert" }, el("p", { class: "aviso-erro", text: "Não foi possível carregar este estudo." }), el("p", { class: "rot", text: String(e.message || e) })))); return; }
   if (meu !== pedido) return;
+  try { montarEstudo(d, jaAberto); }
+  catch (e) { console.error("ARGOS: erro ao montar o estudo", e);
+    $("rel").replaceChildren(cabecalhoRel(tic), el("div", { id: "rel-corpo", tabindex: "0" }, el("div", { class: "estado-rel", role: "alert" }, el("p", { class: "aviso-erro", text: "Erro interno do painel ao montar este estudo." }), el("p", { class: "rot", text: String(e.message || e) }),
+      el("button", { class: "chave", text: "Tentar de novo", onclick: () => abrirEstudo(tic) })))); }
+}
+function montarEstudo(d, jaAberto) {
   const a = d.alvo, t = d.tess || {}, c = d.catalogos || {}, L = d.leitura || {}, P = t.periodo_d;
+  const classeGaia = (d.gaia_dr4 || {}).phot_variable_best_class || ((d.ficha || {}).variabilidade_gaia_dr4 || {}).classe;
+  const eclipsante = classeGaia === "ECL" || (c.registros_alvo || []).some(r => /^E[ABW]|^EA|^EB|^EW|ECL/.test(r.tipo || ""));
   const celula = (k, v) => el("div", {}, el("dt", { text: k }), el("dd", { class: "num", text: v }));
   const simb = v => v === "confirmado" ? ["✓", "var(--ok)"] : v === "nao_confirmado" ? ["✕", "var(--alerta)"] : ["?", "var(--suave)"];
   const fonte = f => { const [sb, cr] = simb(f.veredicto), se = f.serie;
     const medidas = f.n_pontos ? `${f.n_pontos} medidas em ${fmt(f.baseline_d / 365.25, 1)} anos · dispersão ${fmtAmp(f.dispersao)} · ` : "";
+    const casa = [f.mag_mediana != null ? `mag mediana ${fmt(f.mag_mediana, 2)}` : null, f.sep_arcsec != null ? `a ${fmt(f.sep_arcsec, 1)}″` : null].filter(Boolean).join(" · ");
+    const incompativel = f.compativel === false;
     let graf = null, leg = null;
     if (se && se.t.length >= 2) {
-      if (P) { const fa = se.t.map(x => ((x / P) % 1 + 1) % 1); graf = nuvem([...fa, ...fa.map(x => x + 1)], [...se.f, ...se.f]); leg = `Dobrada no período do TESS (${fmtSig(P, 6)} d), dois ciclos`; }
-      else { graf = nuvem(se.t, se.f); leg = "Brilho ao longo do tempo"; }
-      leg += se.todos_os_pontos ? " · todas as medidas" : ` · ${se.t.length} das ${f.n_pontos} medidas`;
+      if (incompativel) { graf = null; leg = null; }
+      else if (P && se.t.length < 10) { graf = el("p", { class: "graf-vazio", text: `Pontos insuficientes para dobrar (${se.t.length}).` }); }
+      else if (P) { const fa = se.t.map(x => ((x / P) % 1 + 1) % 1); graf = nuvem([...fa, ...fa.map(x => x + 1)], [...se.f, ...se.f], 90, { eixoX: ["fase 0", "2", "fase arbitrária"], nome: `${f.fonte} dobrada no período do TESS` }); leg = `Dobrada no período do TESS (${fmtSig(P, 6)} d), dois ciclos · a fase zero de cada instrumento é arbitrária (não se compara com a do TESS)`; }
+      else { graf = nuvem(se.t, se.f, 90, { nome: `${f.fonte} ao longo do tempo` }); leg = "Brilho ao longo do tempo"; }
+      if (leg) leg += se.todos_os_pontos ? " · todas as medidas" : ` · ${se.t.length} das ${f.n_pontos} medidas`;
     }
     return el("div", { style: "padding:10px 0;border-top:1px solid var(--fio)" },
       el("div", { class: "linha", style: "border:0;padding:0" }, el("span", { "aria-hidden": "true", text: sb, style: `color:${cr}` }),
-        el("div", {}, el("div", { text: `${f.fonte} — ${VEREDICTO[f.veredicto] || f.veredicto}` }), el("div", { class: "sub num", text: `${f.tipo ? f.tipo + " · " : ""}${medidas}${texto(f.motivo)}` }))),
+        el("div", {}, el("div", { text: `${f.fonte} — ${VEREDICTO[f.veredicto] || f.veredicto}` }), el("div", { class: "sub num", text: `${f.tipo ? f.tipo + " · " : ""}${casa ? casa + " · " : ""}${medidas}${texto(f.motivo)}` }))),
+      incompativel ? el("p", { class: "aviso-erro", text: `Série provavelmente de OUTRA estrela (${texto(f.compatibilidade || "brilho ou posição incompatíveis com o alvo")}): não desenhada.` }) : null,
       graf, leg ? el("div", { class: "rot num", text: leg }) : null); };
-  const reg = r => `${CATALOGO[r.catalogo] || r.catalogo}: ${r.nome ?? "?"}${r.tipo ? " · " + r.tipo : ""}${r.periodo_d ? " · P = " + fmtSig(r.periodo_d, 9) + " d" : ""} · a ${fmt(r.sep_arcsec, 1)}″`;
+  const reg = r => `${CATALOGO[r.catalogo] || r.catalogo}: ${r.nome ?? "?"}${r.tipo ? " · " + r.tipo : ""}${r.periodo_d ? " · P = " + fmtSig(r.periodo_d, 9) + " d" : ""} · a ${fmt(r.sep_arcsec, 1)}″${/^(AGN|QSO|GALAXY|GAL)$/i.test(r.tipo || "") ? " · tipo incompatível com estrela: provavelmente outra fonte" : ""}`;
   const falhas = (c.consultas || []).filter(q => !q.sucesso);
   $("rel").replaceChildren(
-    cabecalhoRel(a.tic, [el("div", { class: "rel-meta" }, el("span", { class: "etq", text: "Estudo · " + (SITUACAO_ESTUDO[L.situacao] || L.situacao || "—") }),
-      el("span", { class: "coord num", text: `RA ${fmt(a.ra, 5)}° · Dec ${fmtSinal(a.dec, 5)}°` })), el("div", { style: "height:12px" })]),
-    el("div", { id: "rel-corpo", tabindex: "-1" },
+    cabecalhoRel(a.tic, [el("div", { class: "rel-meta" }, el("span", { class: "etq", style: `--cor:${STATUS[L.situacao] ? cor(L.situacao) : "var(--texto)"}`, text: "Estudo · " + (SITUACAO_ESTUDO[L.situacao] || L.situacao || "—") }),
+      el("span", { class: "coord num", title: "Posição do TIC, ICRS, época J2000", text: `RA ${fmt(a.ra, 5)}° · Dec ${fmtSinal(a.dec, 5)}° (J2000)` })), el("div", { style: "height:12px" })]),
+    el("div", { id: "rel-corpo", tabindex: "0" },
       bloco("Leitura", ...paragrafos(L.texto || "—")),
       bloco("TESS", ...(t.disponivel
-        ? [el("dl", { class: "grade" }, celula("Período", P == null ? "sem sinal" : `${fmtSig(P, 7)} d`), celula("Força (S/N)", t.snr == null ? "—" : fmt(t.snr, 0)),
-            celula("Amplitude", fmtAmp(t.amplitude)), celula("Setores", (t.setores || []).join(", ") || "—"), celula("Brilho (Tmag)", fmt(a.tmag, 2)), celula("Temperatura", a.teff == null ? "—" : `${fmt(a.teff, 0)} K`)),
-           ...(t.desenho && t.desenho.dobrada ? [curvaLinha([...t.desenho.dobrada, ...t.desenho.dobrada], { alt: 120, destaque: 6 }), el("div", { class: "rot", text: "Curva do TESS dobrada no período · dois ciclos · mediana por fase" })] : [])]
+        ? [el("dl", { class: "grade" }, celula("Período", P == null ? "sem sinal" : `${fmtPeriodo(P, t.sigma_periodo_d)}${t.sigma_periodo_d ? " ± " + fmtSig(t.sigma_periodo_d, 2) : ""} d`), celula("Força (S/N)", t.snr == null ? "—" : fmt(t.snr, 1)),
+            celula("Semi-amplitude (senoide)", fmtAmp(t.amplitude)), celula("Setores baixados", (t.setores || []).join(", ") || "—"), celula("Brilho (Tmag)", fmt(a.tmag, 2)), celula("Temperatura", a.teff == null ? "—" : `${fmt(a.teff, 0)} K`)),
+           ...(t.desenho && t.desenho.dobrada ? [curvaLinha([...t.desenho.dobrada, ...t.desenho.dobrada], { alt: 120, destaque: 6, eixoY: "fluxo", eixoX: ["fase 0", "2", "fase"], nome: "Curva do TESS dobrada no período" }),
+             el("div", { class: "rot", text: `Curva do TESS dobrada no período · dois ciclos · mediana por fase, em ppt em torno da mediana${picoAPico(t.desenho.dobrada) != null ? ` · pico a pico ${fmtSig(picoAPico(t.desenho.dobrada) * 1000, 3)} ppt` : ""}` })] : [])]
         : [el("p", { class: "texto-situ", text: "Sem curva de luz do TESS: " + texto(t.motivo || "motivo não registrado") })])),
       blocoFourier(t.fourier), blocoMinimos(t.minimos),
       bloco("Outros instrumentos", ...(d.fontes || []).map(fonte),
-        el("p", { class: "rot", style: "margin-top:12px", text: "O teste procura o período do TESS como variação suave. Eclipses estreitos podem escapar dele mesmo com muitas medidas, então “não confirmado” numa eclipsante não derruba o sinal." })),
-      bloco("Catálogos de variáveis", ...(c.registros_alvo || []).map(r => el("p", { class: "texto-situ num", text: reg(r) })),
+        ...(eclipsante ? [el("p", { class: "nota-cand", text: `Estrela eclipsante${classeGaia === "ECL" ? " (o próprio Gaia DR4 a classifica como ECL)" : ""}: um “não reencontrado” do teste senoidal não conta contra o sinal; a Leitura acima foi gerada sem levar isso em conta.` })] : []),
+        el("p", { class: "rot", style: "margin-top:12px", text: "O teste procura o período do TESS como variação suave. Eclipses estreitos podem escapar dele mesmo com muitas medidas, então “não reencontrado” numa eclipsante não derruba o sinal." })),
+      bloco("Catálogos de variáveis", ...(classeGaia ? [el("p", { class: "texto-situ num", text: `Gaia DR4 (classificação): ${classeGaia}` })] : []), ...(c.registros_alvo || []).map(r => el("p", { class: "texto-situ num", text: reg(r) })),
+        ...(c.raio_match_arcsec != null ? [el("p", { class: "rot", text: `Raio de casamento: até ${fmt(c.raio_match_arcsec, 0)}″ (corrigido pelo movimento próprio); registros longe do alvo podem ser de outra fonte.` })] : []),
         ...((c.registros_alvo || []).length ? [] : [el("p", { class: "texto-situ", text: c.completo ? "Nenhum registro de variabilidade na posição desta estrela." : "Consulta incompleta: não dá para afirmar que a estrela não está catalogada." })]),
         ...(falhas.length ? [el("p", { class: "aviso-erro", text: `Falharam: ${falhas.map(q => CATALOGO[q.catalogo] || q.catalogo).join(", ")}.` })] : []),
         ...((c.registros_vizinhos || []).length ? [el("p", { class: "rot", style: "margin-top:8px", text: `Variáveis catalogadas na vizinhança (até 42″): ${c.registros_vizinhos.map(reg).join("  |  ")}` })] : [])),
@@ -1397,25 +1614,55 @@ async function abrirEstudo(tic) {
 }
 
 /* ---------- atualização ---------- */
-async function atualizar() {
-  try {
-    varredura = await (await fetch("/api/varredura")).json(); desenharBotao();
-    const [r, a] = await Promise.all([fetch("/api/resumo"), fetch("/api/alvos")]);
-    if (!r.ok) throw new Error((await r.json()).erro);
-    if (!a.ok) throw new Error((await a.json()).erro);
-    resumo = await r.json(); dados = await a.json(); semResposta = false;
-    desenharVivo(); desenharNav(); desenharCeu(); desenharAtlas(); desenharCampo(); desenharTempo(); desenharLista();
-  } catch (e) {
-    const semRede = e instanceof TypeError, msg = String(e.message || e);
-    semResposta = true; $("ponto").className = "ponto erro"; $("pilula-estado").title = msg;
-    definir("estado", semRede ? "Sem conexão com o painel" : maiuscula(msg));
-    if (!resumo) { definir("vivo-sub", semRede ? "O servidor local do painel não respondeu." : maiuscula(msg) + "."); desenharCeu(); }
+/* Um pedido por vez (o anterior empilhava até 4 e uma resposta velha sobrescrevia a nova), com tempo-limite.
+   A lista inteira só é baixada quando o resumo mostra mudança; o servidor ainda responde 304 se nada mudou.
+   Ritmo: 3 s com algo rodando, 15 s parado, nada com a aba escondida; página publicada: a cada 5 min. */
+let emVoo = false, proximo = null, assinaturaDados = null;
+const ESTATICO = !!(window.ARGOS_ESTATICO || REPO);
+async function buscarJson(u, ms = 8000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { signal: c.signal }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.erro || `erro ${r.status}`), { http: true }); return j; }
+  catch (e) { if (e.name === "AbortError") throw Object.assign(new Error("o servidor do painel demorou a responder"), { rede: true }); if (e instanceof TypeError) e.rede = true; throw e; }
+  finally { clearTimeout(t); }
+}
+function agendar() {
+  clearTimeout(proximo);
+  const ms = ESTATICO ? 300000 : document.hidden ? null : (varredura.rodando || resumo?.progresso) ? 3000 : 15000;
+  if (ms) proximo = setTimeout(atualizar, ms);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizar(); else clearTimeout(proximo); });
+function desenharTudo() {
+  for (const f of [desenharVivo, desenharNav, desenharCeu, desenharAtlas, desenharCampo, desenharTempo, desenharLista, desenharHr]) {
+    try { f(); } catch (e) { console.error(`ARGOS: erro interno em ${f.name}`, e); definir("estado", `Erro interno do painel (${f.name}): ${e.message}`); $("ponto").className = "ponto erro"; }
   }
 }
+async function atualizar() {
+  if (emVoo) return; emVoo = true;
+  try {
+    varredura = await buscarJson("/api/varredura");
+    const r = await buscarJson("/api/resumo");
+    const ass = JSON.stringify([r.ultima_analise, r.status, r.processando]);
+    const novosDados = ass !== assinaturaDados || !dados.length ? await buscarJson("/api/alvos") : null;
+    resumo = r; if (novosDados) { dados = novosDados; assinaturaDados = ass; } semResposta = false;
+  } catch (e) {
+    const msg = String(e.message || e);
+    semResposta = true; $("ponto").className = "ponto erro"; $("pilula-estado").title = msg;
+    definir("estado", e.rede ? "Sem conexão com o painel" : maiuscula(msg));
+    if (!resumo) { definir("vivo-sub", e.rede ? "O servidor local do painel não respondeu." : maiuscula(msg) + "."); try { desenharCeu(); } catch (err) { console.error(err); } }
+    emVoo = false; agendar(); return;
+  }
+  desenharTudo(); emVoo = false; agendar();
+}
 aplicarVista();
-fetch("/api/ceu").then(r => r.json()).then(d => { if (!d || !Array.isArray(d.estrelas)) return; fundo = d; if (camFundo) camFundo.remove(); camFundo = null; desenharCeu(); }).catch(() => {});
-atualizar(); setInterval(atualizar, 3000);
-carregarEstudos(); setInterval(carregarEstudos, 60000);
+function carregarFundo() {
+  fetch("/api/ceu").then(r => r.ok ? r.json() : Promise.reject(new Error("erro " + r.status)))
+    .then(d => { if (!d || !Array.isArray(d.estrelas)) throw new Error("resposta inválida"); fundo = d; })
+    .catch(e => { console.warn("ARGOS: fundo do céu indisponível", e); fundo = { estrelas: [], galactico: [], ecliptica: [], centro_galactico: null, falhou: true }; })
+    .finally(() => { if (camFundo) camFundo.remove(); camFundo = null; try { desenharCeu(); } catch (e) { console.error(e); } });
+}
+carregarFundo();
+atualizar();
+carregarEstudos(); setInterval(carregarEstudos, ESTATICO ? 300000 : 60000);
 </script>
 <script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8" onload="iniciarAtlas()" async></script>
 </body>

@@ -46,7 +46,20 @@ MAX_PONTOS_SERIE = 800             # pontos de cada série guardados no dossiê 
 URL_TAP_IRSA = "https://irsa.ipac.caltech.edu/TAP/sync"
 RAIO_NEOWISE_ARCSEC = 3.0          # a PSF do WISE em W1 tem ~6" de largura
 MAG_SATURACAO_W1 = 8.0
-PM_MAX_NEOWISE_MAS_ANO = 200.0     # acima disso a estrela anda > 2" no período do NEOWISE
+
+# Movimento próprio. A posição do TIC é da época 2000 (mesma convenção de `argos.ficha.para_epoca_2000`).
+# Uma estrela rápida já não está lá quando o ZTF ou o NEOWISE observaram: CM Dra (1,6"/ano) está ~28" ao
+# lado, e a busca na posição J2000 casava uma estrela de fundo 8 mag mais fraca.
+EPOCA_TIC = 2000.0
+INTERVALO_ZTF = (2018.2, 2024.8)      # dados públicos do ZTF: mar/2018 até os lançamentos mais recentes
+INTERVALO_NEOWISE = (2013.9, 2024.6)  # NEOWISE-R: dez/2013 a ago/2024 (fim da missão)
+
+# Compatibilidade de brilho entre a série externa e a estrela (ver `compatibilidade`).
+MIN_PONTOS_DOBRAR = 10                # abaixo disto não há curva para dobrar
+TOLERANCIA_ZTF_R_I = 1.5              # |r − G| e |i − G| aceitos (mag)
+FAIXA_ZTF_G = (-1.5, 3.0)             # g − G aceito: estrelas vermelhas são bem mais fracas em g que em G
+FOLGA_W1_MAIS_FRACA = 3.0             # W1 só é suspeita se for MAIS FRACA que G + 3 (W1 ≤ G para quase toda estrela)
+FAIXA_SEM_GAIA = (-1.5, 4.0)          # sem G do Gaia: m − Tmag fora disto não se explica por cor nenhuma
 
 TIPO_FONTE = {"Gaia": "satélite (ESA)", "NEOWISE": "satélite (NASA)", "ZTF": "telescópio em solo (Palomar)"}
 
@@ -108,20 +121,162 @@ def identificar(tic: int | None, ra: float | None, dec: float | None) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Movimento próprio e época de cada levantamento
+# ---------------------------------------------------------------------------
+
+def posicao_na_epoca(ra: float, dec: float, pmra: float | None, pmdec: float | None, epoca: float,
+                     epoca_origem: float = EPOCA_TIC) -> tuple[float, float]:
+    """Leva (ra, dec) da `epoca_origem` para `epoca` (pm em mas/ano; pmra já inclui cos δ; vazio = 0).
+
+    `epoca` pode ser um número ou um vetor de anos (devolve vetores).
+
+    É a inversa de `argos.ficha.para_epoca_2000` (aproximação linear, suficiente para décadas).
+    """
+    anos = np.asarray(epoca, float) - epoca_origem
+    d = dec + ((pmdec or 0.0) / 3.6e6) * anos
+    r = (ra + ((pmra or 0.0) / 3.6e6) * anos / max(np.cos(np.radians(dec)), 1e-6)) % 360.0
+    if np.ndim(r) == 0:
+        return float(r), float(d)
+    return r, d
+
+
+def _sep_arcsec(ra1, dec1, ra2, dec2):
+    dra = (np.asarray(ra1) - ra2 + 180.0) % 360.0 - 180.0
+    return np.hypot(dra * np.cos(np.radians(0.5 * (np.asarray(dec1) + dec2))), np.asarray(dec1) - dec2) * 3600.0
+
+
+def ano_decimal(t: np.ndarray) -> float | None:
+    """Ano médio de uma série: reconhece JD/HJD completo (ZTF) e MJD (NEOWISE). Outra escala: None."""
+    t = np.asarray(t, float)
+    t = t[np.isfinite(t)]
+    if t.size == 0:
+        return None
+    m = float(np.mean(t))
+    if m > 2.4e6:
+        jd = m
+    elif 4.0e4 < m < 1.0e5:
+        jd = m + 2400000.5
+    else:
+        return None
+    return round(2000.0 + (jd - 2451545.0) / 365.25, 2)
+
+
+def posicao_busca(alvo: dict, intervalo: tuple[float, float], levantamento: str) -> dict:
+    """Posição usada na busca de um levantamento: a do TIC levada ao meio do intervalo de observação."""
+    epoca = round(0.5 * (intervalo[0] + intervalo[1]), 2)
+    pmra, pmdec = alvo.get("pmra"), alvo.get("pmdec")
+    tem_pm = pmra is not None and pmdec is not None
+    r, d = posicao_na_epoca(alvo["ra"], alvo["dec"], pmra, pmdec, epoca) if tem_pm else (alvo["ra"], alvo["dec"])
+    desloc = float(_sep_arcsec(r, d, alvo["ra"], alvo["dec"]))
+    if tem_pm:
+        pm = float(np.hypot(pmra, pmdec))
+        criterio = (f"posição do TIC (J2000) levada ao meio do intervalo do {levantamento} "
+                    f"({intervalo[0]:g}–{intervalo[1]:g}) com o movimento próprio do TIC ({pm:.0f} mas/ano); "
+                    f"nos extremos do intervalo a estrela fica até {pm * 1e-3 * 0.5 * (intervalo[1] - intervalo[0]):.1f}\" "
+                    "desta posição")
+    else:
+        criterio = "posição do TIC (J2000) sem correção: o TIC não traz movimento próprio desta estrela"
+    return {"ra": round(r, 7), "dec": round(d, 7), "epoca": epoca if tem_pm else EPOCA_TIC, "criterio": criterio,
+            "movimento_proprio_aplicado": tem_pm, "deslocamento_desde_j2000_arcsec": round(desloc, 2)}
+
+
+def compatibilidade(fonte: str, mag_mediana: float | None, n: int, g_gaia: float | None,
+                    tmag: float | None) -> dict:
+    """A série externa pode ser da estrela? Compara o brilho mediano com o esperado e conta os pontos.
+
+    Convenção (documentada no dossiê em `compatibilidade`):
+    - qualquer série com menos de `MIN_PONTOS_DOBRAR` pontos → incompatível ("pontos insuficientes para dobrar");
+    - ZTF zr/zi: mag esperada = G do Gaia DR4; incompatível se |m − G| > `TOLERANCIA_ZTF_R_I`;
+    - ZTF zg: mag esperada = G; incompatível se g − G sair de `FAIXA_ZTF_G` (estrelas vermelhas são
+      bem mais fracas em g);
+    - NEOWISE W1: mag esperada = G (ou Tmag, sem G); só incompatível se W1 for MAIS FRACA que
+      esperada + `FOLGA_W1_MAIS_FRACA` — W1 mais brilhante que G é o normal (estrelas frias) e não é avaliado;
+    - ZTF sem G do Gaia: só a diferença grosseira m − Tmag fora de `FAIXA_SEM_GAIA` marca incompatível;
+      dentro dela a cor desconhecida não permite afirmar nada (compativel = None).
+    Sem magnitude mediana ou sem magnitude de referência: compativel = None, com o motivo.
+    """
+    problemas, ok_mag, ref, origem = [], None, None, None
+    if fonte.startswith("NEOWISE"):
+        ref, origem = (g_gaia, "G do Gaia DR4") if g_gaia is not None else (tmag, "Tmag do TIC (sem G do Gaia)")
+        if mag_mediana is None or ref is None:
+            motivo_mag = "sem magnitude mediana da série" if mag_mediana is None else "sem G nem Tmag de referência"
+        elif mag_mediana > ref + FOLGA_W1_MAIS_FRACA:
+            ok_mag = False
+            motivo_mag = (f"W1 mediana {mag_mediana:.2f} é mais fraca que {origem.split(' (')[0]} + {FOLGA_W1_MAIS_FRACA:g} "
+                          f"= {ref + FOLGA_W1_MAIS_FRACA:.2f}: provavelmente outra estrela")
+            problemas.append(motivo_mag)
+        else:
+            ok_mag = True
+            motivo_mag = f"W1 mediana {mag_mediana:.2f} não é mais fraca que {origem.split(' (')[0]} + {FOLGA_W1_MAIS_FRACA:g}"
+    elif fonte.startswith("ZTF"):
+        filtro = fonte[fonte.find("(") + 1:fonte.find(")")] if "(" in fonte else ""
+        if mag_mediana is None:
+            motivo_mag = "sem magnitude mediana da série"
+        elif g_gaia is not None:
+            ref, origem = g_gaia, "G do Gaia DR4"
+            dif = mag_mediana - g_gaia
+            lo, hi = FAIXA_ZTF_G if filtro == "zg" else (-TOLERANCIA_ZTF_R_I, TOLERANCIA_ZTF_R_I)
+            ok_mag = lo <= dif <= hi
+            motivo_mag = (f"{filtro or 'ZTF'} mediana {mag_mediana:.2f} vs G = {g_gaia:.2f} (diferença {dif:+.2f}; "
+                          f"aceito de {lo:+g} a {hi:+g})")
+            if not ok_mag:
+                motivo_mag += ": provavelmente outra estrela"
+                problemas.append(motivo_mag)
+        elif tmag is not None:
+            ref, origem = tmag, "Tmag do TIC (sem G do Gaia)"
+            dif = mag_mediana - tmag
+            if not (FAIXA_SEM_GAIA[0] <= dif <= FAIXA_SEM_GAIA[1]):
+                ok_mag = False
+                motivo_mag = (f"{filtro or 'ZTF'} mediana {mag_mediana:.2f} vs Tmag = {tmag:.2f} (diferença {dif:+.2f}, "
+                              f"fora de {FAIXA_SEM_GAIA[0]:+g} a {FAIXA_SEM_GAIA[1]:+g}): provavelmente outra estrela")
+                problemas.append(motivo_mag)
+            else:
+                motivo_mag = (f"sem G do Gaia: a diferença {dif:+.2f} para Tmag cabe na faixa de cores estelares, "
+                              "não dá para afirmar compatibilidade")
+        else:
+            motivo_mag = "sem G nem Tmag de referência"
+    else:
+        return {"compativel": None, "compatibilidade": "regra de brilho não definida para esta fonte",
+                "mag_esperada": None, "mag_esperada_origem": None}
+    if n < MIN_PONTOS_DOBRAR:
+        problemas.insert(0, f"pontos insuficientes para dobrar ({n} < {MIN_PONTOS_DOBRAR})")
+    if problemas:
+        compativel, texto = False, "; ".join(problemas)
+    else:
+        compativel, texto = ok_mag, motivo_mag
+    return {"compativel": compativel, "compatibilidade": texto,
+            "mag_esperada": None if ref is None else round(float(ref), 3), "mag_esperada_origem": origem}
+
+
+# ---------------------------------------------------------------------------
 # NEOWISE
 # ---------------------------------------------------------------------------
 
-def serie_neowise(ra: float, dec: float) -> SerieExterna | None:
+def serie_neowise(ra: float, dec: float, pmra: float | None = None, pmdec: float | None = None,
+                  epoca_ref: float = EPOCA_TIC) -> SerieExterna | None:
     """Fotometria por exposição do NEOWISE-R em W1 (tabela neowiser_p1bs_psd do IRSA).
 
     Só entram medidas com qualidade de quadro > 0, sem artefato marcado em W1 (cc_flags) e com
     erro medido. Abaixo de W1 ≈ 8 o detector satura e o resultado negativo não é conclusivo.
+
+    Com `pmra`/`pmdec` (mas/ano, posição `ra`/`dec` na `epoca_ref`), cada medida é comparada com a
+    posição da estrela NA DATA da medida: o cone da consulta é ampliado para cobrir o caminho da
+    estrela nos anos do NEOWISE e depois só ficam as medidas a menos de `RAIO_NEOWISE_ARCSEC` da
+    posição propagada. Sem movimento próprio, a busca é na posição dada (como antes).
     """
     import pandas as pd
     import requests
 
+    usa_pm = pmra is not None and pmdec is not None
+    if usa_pm:
+        meio = 0.5 * (INTERVALO_NEOWISE[0] + INTERVALO_NEOWISE[1])
+        rc, dc = posicao_na_epoca(ra, dec, pmra, pmdec, meio, epoca_ref)
+        extremos = [posicao_na_epoca(ra, dec, pmra, pmdec, e, epoca_ref) for e in INTERVALO_NEOWISE]
+        raio = RAIO_NEOWISE_ARCSEC + max(float(_sep_arcsec(r, d, rc, dc)) for r, d in extremos)
+    else:
+        rc, dc, raio = ra, dec, RAIO_NEOWISE_ARCSEC
     sql = ("SELECT ra, dec, mjd, w1mpro, w1sigmpro, qual_frame, cc_flags FROM neowiser_p1bs_psd "
-           f"WHERE CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {ra}, {dec}, {RAIO_NEOWISE_ARCSEC / 3600.0})) = 1")
+           f"WHERE CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {rc}, {dc}, {raio / 3600.0})) = 1")
     r = requests.get(URL_TAP_IRSA, params={"QUERY": sql, "FORMAT": "CSV"}, timeout=300)
     r.raise_for_status()
     if "<VOTABLE" in r.text[:2000] or "ERROR" in r.text[:200].upper():
@@ -134,17 +289,30 @@ def serie_neowise(ra: float, dec: float) -> SerieExterna | None:
             & (df["cc_flags"].astype(str).str[0] == "0")].sort_values("mjd")
     if df.empty:
         return None
+    # separação de cada medida à posição da estrela na data da medida
+    anos = 2000.0 + (df["mjd"].to_numpy(float) + 2400000.5 - 2451545.0) / 365.25
+    if usa_pm:
+        r_ep, d_ep = posicao_na_epoca(ra, dec, pmra, pmdec, anos, epoca_ref)
+    else:
+        r_ep, d_ep = np.full(len(df), ra), np.full(len(df), dec)
+    seps = _sep_arcsec(df["ra"].to_numpy(float), df["dec"].to_numpy(float), r_ep, d_ep)
+    n_fora = int(np.sum(seps > RAIO_NEOWISE_ARCSEC))
+    dentro = seps <= RAIO_NEOWISE_ARCSEC
+    df, seps = df[dentro], seps[dentro]
+    if df.empty:
+        return None
     mag = df["w1mpro"].to_numpy(float)
     med = float(np.median(mag))
     obs = []
     if med < MAG_SATURACAO_W1:
         obs.append(f"W1 mediana {med:.2f} < {MAG_SATURACAO_W1:g}: detector saturado nesta estrela")
-    cosd = np.cos(np.radians(dec))
-    sep = float(np.hypot((df["ra"].median() - ra) * cosd, df["dec"].median() - dec) * 3600.0)
+    sep = float(np.median(seps))
     t = df["mjd"].to_numpy(float)
     return SerieExterna(fonte="NEOWISE (W1, 3,4 µm)", tempo=t, fluxo=10 ** (-0.4 * (mag - med)), n=int(t.size),
                         baseline_d=float(np.ptp(t)), mag_mediana=med, sep_arcsec=sep, observacoes=obs,
-                        meta={"medidas_brutas": int(n_bruto), "medidas_usadas": int(t.size)})
+                        meta={"medidas_brutas": int(n_bruto), "medidas_usadas": int(t.size),
+                              "medidas_fora_da_posicao_na_data": n_fora,
+                              "posicao_por_medida": usa_pm})
 
 
 # ---------------------------------------------------------------------------
@@ -162,9 +330,17 @@ def _dispersao(y: np.ndarray) -> float:
     return float(1.4826 * np.median(np.abs(y - np.median(y))))
 
 
-def _avaliar(nome: str, obter, f0: float | None, meia_largura: float | None, amp: float | None, cfg: Config) -> dict:
-    """Busca a série de um instrumento e, se houver período do TESS, testa-o nela."""
+def _avaliar(nome: str, obter, f0: float | None, meia_largura: float | None, amp: float | None, cfg: Config,
+             posicao: dict | None = None, g_gaia: float | None = None, tmag: float | None = None) -> dict:
+    """Busca a série de um instrumento e, se houver período do TESS, testa-o nela.
+
+    Com `posicao` (ZTF e NEOWISE), o resultado ganha `posicao_busca`, `epoca_media_dados` e a
+    avaliação de brilho (`compativel`, `compatibilidade`, `mag_esperada`, `mag_esperada_origem`).
+    """
     base = {"fonte": nome, "tipo": next((v for k, v in TIPO_FONTE.items() if nome.startswith(k)), None)}
+    if posicao is not None:
+        base.update({"posicao_busca": posicao, "epoca_media_dados": None, "compativel": None,
+                     "compatibilidade": "sem série para avaliar", "mag_esperada": None, "mag_esperada_origem": None})
     try:
         serie = obter()
     except Exception as e:  # noqa: BLE001 — falha de acesso é registrada, nunca vira "sem dados"
@@ -176,7 +352,13 @@ def _avaliar(nome: str, obter, f0: float | None, meia_largura: float | None, amp
         return {**base, "veredicto": "indisponivel", "motivo": "sem medidas desta estrela"}
     d = {**base, "fonte": serie.fonte, "n_pontos": serie.n, "baseline_d": serie.baseline_d,
          "mag_mediana": serie.mag_mediana, "sep_arcsec": serie.sep_arcsec, "dispersao": _dispersao(serie.fluxo),
-         "observacoes": serie.observacoes, "meta": serie.meta, "serie": _serie_para_desenho(serie)}
+         "observacoes": list(serie.observacoes), "meta": serie.meta, "serie": _serie_para_desenho(serie)}
+    if posicao is not None:
+        d["epoca_media_dados"] = ano_decimal(serie.tempo)
+        d.update(compatibilidade(serie.fonte, serie.mag_mediana, serie.n, g_gaia, tmag))
+        if d["compativel"] is False:
+            d["observacoes"].append("série provavelmente NÃO é desta estrela (" + d["compatibilidade"] +
+                                    "): não entra na leitura final")
     if f0 is None:
         return {**d, "veredicto": "sem_teste", "motivo": "o TESS não deu um período para procurar aqui"}
     teste: TesteFonte = testar_frequencia(serie, f0, meia_largura, amp, cfg)
@@ -288,23 +470,27 @@ def estudar(cfg: Config, tic: int | None = None, ra: float | None = None, dec: f
             return f"a fonte Gaia mais próxima tem G = {fonte['g_mag']}, incompatível com Tmag = {alvo['tmag']}"
         return serie_gaia_dr4(fonte) or "o Gaia DR4 não tem fotometria por época desta fonte"
 
+    # ZTF e NEOWISE: a posição do TIC é J2000; a estrela é procurada onde estava quando foi observada.
+    pos_ztf = posicao_busca(alvo, INTERVALO_ZTF, "ZTF")
+    pos_neowise = posicao_busca(alvo, INTERVALO_NEOWISE, "NEOWISE")
+    if pos_neowise["movimento_proprio_aplicado"]:
+        pos_neowise["criterio"] += "; além disso, cada medida é comparada com a posição da estrela na data da medida"
+
     def ztf():
-        if alvo["dec"] < cfg.confirmacao.dec_min_ztf:
+        if pos_ztf["dec"] < cfg.confirmacao.dec_min_ztf:
             return f"fora da cobertura do ZTF (Dec < {cfg.confirmacao.dec_min_ztf:g}°)"
-        return serie_ztf(alvo["ra"], alvo["dec"], cfg)
+        return serie_ztf(pos_ztf["ra"], pos_ztf["dec"], cfg)
 
     def neowise():
-        # A busca é por posição fixa. Estrela que anda rápido no céu sai do raio de busca ao longo
-        # dos 10 anos do NEOWISE, e o que sobra são detecções espúrias (visto na CM Dra, 1,6"/ano).
-        if pm is not None and pm > PM_MAX_NEOWISE_MAS_ANO:
-            return (f"movimento próprio alto ({pm:.0f} mas/ano): a associação por posição fixa não é "
-                    "confiável nos 10 anos do NEOWISE")
-        return serie_neowise(alvo["ra"], alvo["dec"])
+        return serie_neowise(alvo["ra"], alvo["dec"], alvo.get("pmra"), alvo.get("pmdec"), EPOCA_TIC)
 
     fontes = []
-    for nome, obter in (("Gaia DR4 (G)", gaia), ("NEOWISE (W1, 3,4 µm)", neowise), ("ZTF", ztf)):
+    for nome, obter, pos in (("Gaia DR4 (G)", gaia, None), ("NEOWISE (W1, 3,4 µm)", neowise, pos_neowise),
+                             ("ZTF", ztf, pos_ztf)):
         etapa(f"TIC {tic}: buscando a estrela em {nome}")
-        fontes.append(_avaliar(nome, obter, f0, meia, amp, cfg))
+        g_dr4 = dossie.get("gaia_dr4") or {}
+        g_gaia = g_dr4.get("g_mag") if g_dr4.get("brilho_compativel") else None
+        fontes.append(_avaliar(nome, obter, f0, meia, amp, cfg, posicao=pos, g_gaia=g_gaia, tmag=alvo.get("tmag")))
     dossie["fontes"] = fontes
 
     # ---- ficha física e química (catálogos públicos; não entra na leitura da variabilidade) ----
@@ -324,8 +510,10 @@ def estudar(cfg: Config, tic: int | None = None, ra: float | None = None, dec: f
 
 def _leitura(res, cruz, viz, fontes: list[dict], decidir_status) -> dict:
     """Situação em palavras. Usa as mesmas regras da varredura, mas nunca devolve 'candidata_nova'."""
-    confirmam = [f["fonte"] for f in fontes if f.get("veredicto") == "confirmado" and f.get("relacao") == "f"]
-    negam = [f["fonte"] for f in fontes if f.get("veredicto") == "nao_confirmado"]
+    # série marcada como de outra estrela (compativel = False) não confirma nem nega nada
+    validas = [f for f in fontes if f.get("compativel") is not False]
+    confirmam = [f["fonte"] for f in validas if f.get("veredicto") == "confirmado" and f.get("relacao") == "f"]
+    negam = [f["fonte"] for f in validas if f.get("veredicto") == "nao_confirmado"]
     if res is None:
         return {"situacao": "sem_tess", "texto": "Sem curva de luz do TESS para esta estrela: não há período para testar. "
                                                   "As séries dos outros instrumentos estão no dossiê só como registro."}
