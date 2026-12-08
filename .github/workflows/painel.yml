@@ -1,0 +1,47 @@
+# Republica o painel no GitHub Pages quando o painel muda (ou por disparo manual), sem esperar
+# uma rodada de varredura. Só lê o banco e os estudos já guardados; não analisa nada.
+name: Publicar painel
+
+on:
+  push:
+    branches: [main]
+    paths: ["argos/painel.html", "argos/painel.py", "argos/dados/**", "deploy/github/exportar_painel.py", ".github/workflows/painel.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar-painel
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    env:
+      ARGOS_DATA_DIR: ${{ github.workspace }}/argos_data
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Baixar o banco e os estudos
+        run: |
+          mkdir -p "$ARGOS_DATA_DIR/estudos"
+          gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
+          gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"
+      - run: python deploy/github/exportar_painel.py site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publicar
+        uses: actions/deploy-pages@v4

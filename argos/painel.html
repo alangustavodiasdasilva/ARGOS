@@ -128,6 +128,18 @@
   #legenda { font-size: 12.5px; font-weight: 400; color: var(--suave); line-height: 1.5; padding: var(--e3) var(--e4); border-radius: var(--r-bloco);
     background: var(--vidro); border: 1px solid var(--fio); backdrop-filter: blur(24px) saturate(130%); -webkit-backdrop-filter: blur(24px) saturate(130%); }
 
+  /* ---------- seletor de mapas do céu ---------- */
+  #mapas { position: absolute; right: var(--e6); top: 84px; z-index: 8; width: min(380px, calc(100% - 2 * var(--e4))); max-height: calc(100% - 180px); overflow: auto;
+    padding: var(--e3); border-radius: var(--r-bloco); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+  #mapas[hidden] { display: none; }
+  #mapas h3 { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--fraco); font-weight: 400; margin: var(--e3) var(--e2) var(--e1); }
+  #mapas h3:first-child { margin-top: var(--e1); }
+  #mapas button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--texto); font: inherit; font-size: 13.5px;
+    padding: 8px var(--e2); border-radius: 10px; cursor: pointer; }
+  #mapas button:hover { background: rgba(255,255,255,.08); }
+  #mapas button[aria-checked="true"] { background: rgba(255,255,255,.14); }
+  #mapas button small { display: block; color: var(--fraco); font-size: 12px; margin-top: 2px; line-height: 1.35; }
+
   /* ---------- estudos sob demanda ---------- */
   #estudos-lista { margin-top: var(--e3); max-height: 132px; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
   .estudo-item { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--fio);
@@ -352,6 +364,7 @@
   <div id="mira" aria-hidden="true"><i></i><div class="hud" id="mira-txt"></div></div>
   <button class="hud" id="faixa"></button>
   <div class="vidro" id="marcacao" role="status" hidden></div>
+  <div class="vidro" id="mapas" role="menu" aria-label="Mapas do céu" hidden></div>
   <div class="vidro" id="aviso-mapa" role="status" hidden><span id="aviso-mapa-txt"></span><button class="chave" id="b-fundo-de-novo">Tentar de novo</button></div>
 
   <div id="marca">
@@ -364,7 +377,8 @@
     <div class="vidro" id="fundos" role="group" aria-label="Imagem de fundo do céu">
       <button data-s="P/Mellinger/color" title="Mosaico óptico do céu inteiro (Mellinger)" aria-pressed="false">Via Láctea</button>
       <button data-s="P/DSS2/color" title="Fotografias ópticas do Digitized Sky Survey 2" aria-pressed="false">Óptico</button>
-      <button data-s="CDS/P/TESS/2yr" title="O céu como o satélite TESS o vê" aria-pressed="false">TESS</button>
+      <button data-s="CDS/P/2MASS/color" title="Infravermelho próximo (2MASS): atravessa a poeira e mostra as estrelas frias" aria-pressed="false">Infravermelho</button>
+      <button id="b-mapas" aria-haspopup="true" aria-expanded="false" aria-controls="mapas" title="Todos os mapas do céu: infravermelho, ultravioleta, raios X, gás e poeira">Mais mapas</button>
     </div>
     <div class="vidro" id="zoomgrp" role="group" aria-label="Zoom do mapa">
       <button class="botao-icone" id="b-mais" title="Aproximar" aria-label="Aproximar o mapa"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg></button>
@@ -606,8 +620,42 @@ $("b-lista").onclick = () => alternarLista(); $("b-lista-fechar").onclick = () =
 const HEX = { candidata_nova: "#ffc46b", conhecida: "#eef1ef", contaminada: "#ff6b60", duvidosa: "#ffa685", artefato: "#ff6b60", sem_deteccao: "#9aa5a1" };
 const FORMA_ATLAS = { candidata_nova: "rhomb", conhecida: "circle", contaminada: "square", duvidosa: "triangle", artefato: "cross", sem_deteccao: "circle" };
 let aladin = null, camadas = {}, anelCampos = null, anelAlvo = null, assinaturaAtlas = "", fundoManual = false, fundoAtual = "", mellingerFora = false;
-const NOME_FUNDO = { "P/Mellinger/color": "Via Láctea", "P/DSS2/color": "Óptico", "CDS/P/TESS/2yr": "TESS" };
-function marcarFundo(id) { document.querySelectorAll("#fundos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === id)); }
+/* Mapas do céu (HiPS). Todos conferidos no registro do CDS em 2026-12-08: identificador, título e fração do céu coberta. */
+const MAPAS = [
+  { g: "Luz visível", id: "P/Mellinger/color", n: "Via Láctea", d: "mosaico óptico do céu inteiro" },
+  { id: "P/DSS2/color", n: "Óptico", d: "fotografias ópticas (DSS2); bom de perto" },
+  { id: "CDS/P/PanSTARRS/DR1/color-z-zg-g", n: "Óptico fino (Pan-STARRS)", d: "mais nítido que o DSS2", parcial: "78% do céu (ao norte de Dec −30°)" },
+  { id: "CDS/P/DM/flux-color-Rp-G-Bp/I/355/gaiadr3", n: "Gaia DR3", d: "o céu montado com as estrelas que o Gaia mediu" },
+  { id: "CDS/P/TESS/2yr", n: "TESS", d: "o céu como o satélite TESS o vê", parcial: "76% do céu (dois primeiros anos da missão)" },
+  { g: "Infravermelho", id: "CDS/P/2MASS/color", n: "Infravermelho próximo (2MASS)", d: "1 a 2 µm: atravessa a poeira e mostra as estrelas frias" },
+  { id: "CDS/P/allWISE/color", n: "Infravermelho médio (WISE)", d: "3 a 22 µm: poeira morna e estrelas envoltas em poeira" },
+  { id: "CDS/P/AKARI/FIS/Color", n: "Infravermelho distante (AKARI)", d: "65 a 140 µm: a poeira fria onde nascem estrelas" },
+  { g: "Gás e poeira", id: "CDS/P/HI4PI/NHI", n: "Gás hidrogênio neutro (HI4PI)", d: "quanto hidrogênio atômico há em cada direção (rádio, 21 cm)" },
+  { id: "CDS/P/Finkbeiner", n: "Gás ionizado (H-alfa)", d: "hidrogênio aceso por estrelas quentes" },
+  { id: "CDS/P/PLANCK/R2/HFI/color", n: "Poeira fria (Planck)", d: "micro-ondas: a poeira da Galáxia inteira" },
+  { g: "Alta energia", id: "CDS/P/GALEXGR6_7/color", n: "Ultravioleta (GALEX)", d: "estrelas quentes e estrelas ativas", parcial: "79% do céu (evita o plano da Galáxia)" },
+  { id: "CDS/P/RASS", n: "Raios X (ROSAT)", d: "coroas de estrelas ativas, restos de supernova, gás a milhões de graus" },
+  { id: "erosita/dr1/rate/024", n: "Raios X (eROSITA)", d: "mais nítido que o ROSAT", parcial: "metade do céu" },
+  { id: "CDS/P/Fermi/color", n: "Raios gama (Fermi)", d: "a luz mais energética que existe" }];
+const NOME_FUNDO = Object.fromEntries(MAPAS.map(m => [m.id, m.n]));
+function marcarFundo(id) {
+  let rapido = false;
+  document.querySelectorAll("#fundos button[data-s]").forEach(b => { const on = b.dataset.s === id; b.setAttribute("aria-pressed", on); rapido = rapido || on; });
+  const b = $("b-mapas"); b.setAttribute("aria-pressed", !rapido); b.textContent = rapido ? "Mais mapas" : (NOME_FUNDO[id] || "Mais mapas");
+  document.querySelectorAll("#mapas button").forEach(x => x.setAttribute("aria-checked", x.dataset.s === id));
+}
+function alternarMapas(abrir) {
+  const m = $("mapas"); if (abrir === undefined) abrir = m.hidden;
+  if (abrir && !m.children.length) for (const x of MAPAS) {
+    if (x.g) m.append(el("h3", { text: x.g }));
+    m.append(el("button", { role: "menuitemradio", "data-s": x.id, "aria-checked": String(x.id === fundoAtual), onclick: () => { fundoManual = true; porFundo(x.id); alternarMapas(false); } },
+      x.n, el("small", { text: x.d + (x.parcial ? ` · ${x.parcial}` : "") })));
+  }
+  m.hidden = !abrir; $("b-mapas").setAttribute("aria-expanded", String(abrir));
+}
+$("b-mapas").onclick = e => { e.stopPropagation(); if (aladin) alternarMapas(); };
+document.addEventListener("click", e => { if (!$("mapas").hidden && !e.target.closest("#mapas")) alternarMapas(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("mapas").hidden) { e.stopImmediatePropagation(); alternarMapas(false); $("b-mapas").focus(); } }, true);
 /* Troca a imagem de fundo e avisa na tela se o servidor de imagens não responder (o mapa ficaria preto sem explicação). */
 function porFundo(id) {
   fundoAtual = id; marcarFundo(id); $("aviso-mapa").hidden = true;
@@ -620,9 +668,10 @@ function porFundo(id) {
       $("aviso-mapa-txt").textContent = "O servidor do CDS não está entregando a imagem da Via Láctea; o mapa está usando o levantamento óptico DSS2, que no céu inteiro aparece como um mosaico de placas. As marcas continuam nas posições corretas.";
       return;
     }
-    $("aviso-mapa").hidden = ok && id !== "CDS/P/TESS/2yr";
-    // A imagem do TESS no CDS cobre só os dois primeiros anos da missão: sem este aviso, as faixas sem imagem parecem defeito.
-    if (ok && id === "CDS/P/TESS/2yr") $("aviso-mapa-txt").textContent = "Esta imagem é do TESS nos dois primeiros anos da missão. As áreas lisas, sem estrelas, são regiões que o satélite ainda não tinha observado, e não uma falha do mapa.";
+    const mapa = MAPAS.find(m => m.id === id);
+    $("aviso-mapa").hidden = ok && !(mapa && mapa.parcial);
+    // Mapa que não cobre o céu inteiro: sem este aviso, as áreas sem imagem parecem defeito.
+    if (ok && mapa && mapa.parcial) $("aviso-mapa-txt").textContent = `${mapa.n}: este mapa cobre ${mapa.parcial}. As áreas lisas ou escuras são regiões sem imagem, não uma falha.`;
     if (!ok) $("aviso-mapa-txt").textContent = `O servidor de imagens do CDS não respondeu para o fundo “${NOME_FUNDO[id] || id}”; o mapa pode ficar escuro. As marcas continuam nas posições corretas.`; };
   let camada = id;
   try { camada = A.HiPS(id, { successCallback: () => retorno(true), errorCallback: () => retorno(false) }); } catch (e) { camada = id; }
@@ -651,7 +700,7 @@ function iniciarAtlas() {
     // inteiro vira uma colcha de retalhos de placas fotográficas.
     aladin.on("zoomChanged", fov => { const f = Array.isArray(fov) ? fov[0] : fov; fundoPorZoom(f); ajustarEscala(f); });
     ajustarEscala(360);
-    document.querySelectorAll("#fundos button").forEach(b => b.onclick = () => { fundoManual = true; porFundo(b.dataset.s); });
+    document.querySelectorAll("#fundos button[data-s]").forEach(b => b.onclick = () => { fundoManual = true; porFundo(b.dataset.s); });
     if (resumo) desenharAtlas();
   }).catch(e => console.warn("Aladin Lite indisponível; usando o mapa de reserva.", e));
 }
