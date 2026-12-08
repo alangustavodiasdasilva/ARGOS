@@ -1,0 +1,86 @@
+# Varredura autônoma do ARGOS nos servidores do GitHub, com o painel publicado no GitHub Pages.
+#
+# O banco (argos.db) fica guardado como arquivo da release "dados": cada rodada baixa o banco,
+# continua a fila de onde parou, e devolve o banco atualizado. Rodadas nunca se sobrepõem.
+name: Varredura
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"      # quatro rodadas por dia
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Duração da rodada, em minutos"
+        default: "300"
+
+permissions:
+  contents: write     # atualizar o banco na release "dados"
+  pages: write
+  id-token: write
+
+concurrency:
+  group: varredura
+  cancel-in-progress: false
+
+jobs:
+  varrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    env:
+      ARGOS_DATA_DIR: ${{ github.workspace }}/argos_data
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar o ARGOS
+        run: pip install -e .
+
+      # Se o banco não puder ser baixado, a rodada para aqui: começar de um banco vazio e
+      # gravar por cima apagaria o histórico.
+      - name: Baixar o banco da última rodada
+        run: |
+          mkdir -p "$ARGOS_DATA_DIR"
+          gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
+          python -c "import sqlite3,os; c=sqlite3.connect(os.environ['ARGOS_DATA_DIR']+'/argos.db'); print(c.execute('SELECT COUNT(*) FROM analises').fetchone()[0])" > antes.txt
+          echo "Análises no banco baixado: $(cat antes.txt)"
+
+      - name: Rodada de varredura
+        env:
+          MINUTOS: ${{ github.event.inputs.minutos || '300' }}
+        run: python deploy/github/rodada.py --minutos "$MINUTOS"
+
+      - name: Guardar o banco
+        if: always() && hashFiles('antes.txt') != ''
+        run: |
+          python - <<'EOF'
+          import os, sqlite3, sys
+          c = sqlite3.connect(os.environ["ARGOS_DATA_DIR"] + "/argos.db")
+          c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+          if c.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+              sys.exit("banco corrompido: não será guardado")
+          depois = c.execute("SELECT COUNT(*) FROM analises").fetchone()[0]
+          antes = int(open("antes.txt").read())
+          print(f"Análises: {antes} -> {depois}")
+          if depois < antes:
+              sys.exit("o banco encolheu: não será guardado")
+          EOF
+          gh release upload dados "$ARGOS_DATA_DIR/argos.db" --clobber
+
+      - name: Exportar o painel
+        run: python deploy/github/exportar_painel.py site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publicar o painel
+        id: publicar
+        uses: actions/deploy-pages@v4
