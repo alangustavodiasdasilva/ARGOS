@@ -236,6 +236,11 @@ def estudar(cfg: Config, tic: int | None = None, ra: float | None = None, dec: f
         if desenho is not None:
             from argos.fourier import de_resultado
             dossie["tess"]["fourier"] = de_resultado(res)
+            try:    # só mede quando a curva tem eclipses estreitos; senão devolve o motivo
+                from argos.minimos import de_resultado as minimos_de_resultado
+                dossie["tess"]["minimos"] = minimos_de_resultado(res)
+            except Exception as e:  # noqa: BLE001 — acessório
+                dossie["tess"]["minimos"] = {"medido": False, "motivo": f"falha: {type(e).__name__}: {str(e)[:120]}"}
     except SemDados as e:
         dossie["tess"] = {"disponivel": False, "motivo": str(e)}
     except Exception as e:  # noqa: BLE001 — o estudo segue com os outros instrumentos

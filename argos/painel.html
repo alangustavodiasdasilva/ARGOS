@@ -1136,6 +1136,26 @@ function blocoFourier(fo) {
     fo.observacao ? el("p", { class: "texto-situ", style: "margin-top:10px", text: maiuscula(fo.observacao) + "." }) : null,
     el("p", { class: "rot", style: "margin-top:10px", text: "Série em cossenos, em magnitudes, na banda do TESS. Tabelas publicadas em V ou I, ou em senos, não valem direto para comparação. A incerteza é a formal do ajuste e é otimista com ruído correlacionado." }));
 }
+/* Tempos de mínimo de eclipsante e diagrama O−C (observado menos calculado pela efeméride linear). */
+function blocoMinimos(mi) {
+  if (!mi) return null;
+  if (!mi.medido) return /eclipses estreitos|mínimo significativo/.test(mi.motivo || "") ? null   // curva sem eclipse: não polui o dossiê
+    : bloco("Tempos de mínimo (O−C)", el("p", { class: "texto-situ", text: "Não medidos: " + texto(mi.motivo || "sem detalhes") + "." }));
+  const par2 = (k, v) => el("div", { class: "par" }, el("dt", { text: k }), el("dd", { class: "num", text: v }));
+  const ef = mi.efemeride, prim = mi.minimos.filter(x => x.tipo === "primário");
+  const tabela = ["epoca,tipo,tempo_BJD_TDB,erro_d,O_C_min", ...mi.minimos.map(x => `${x.epoca},${x.tipo},${x.tempo_bjd.toFixed(6)},${x.erro_d.toFixed(6)},${x.o_c_min.toFixed(3)}`)].join("\n");
+  return bloco("Tempos de mínimo (O−C)", el("dl", {},
+      par2("Eclipses medidos", `${mi.n_primarios} primários${mi.n_secundarios ? ` e ${mi.n_secundarios} secundários` : ""}`),
+      par2("Período pela efeméride", `${fmtSig(ef.periodo_d, 9)} ± ${fmtSig(ef.sigma_periodo_d, 2)} d`),
+      par2("Mínimo de referência (BJD)", `${ef.t0_bjd.toFixed(5)} ± ${fmtSig(ef.sigma_t0_d, 2)}`),
+      par2("Dispersão do O−C", `${fmtSig(mi.rms_o_c_min * 60, 3)} s`), par2("Erro mediano de um tempo", `${fmtSig(mi.erro_mediano_min * 60, 3)} s`),
+      ...(mi.fase_do_secundario != null ? [par2("Fase do eclipse secundário", fmt(mi.fase_do_secundario, 4))] : [])),
+    nuvem(prim.map(x => x.epoca), prim.map(x => x.o_c_min)),
+    el("div", { class: "rot num", text: "O−C dos eclipses primários (minutos) ao longo dos ciclos. Reta inclinada = período errado; curva = período mudando; onda = terceiro corpo." }),
+    mi.observacao ? el("p", { class: "texto-situ", style: "margin-top:10px", text: maiuscula(texto(mi.observacao)) + "." }) : null,
+    el("button", { class: "chave", style: "margin-top:12px", text: "Copiar a tabela de mínimos", onclick: async e => { try { await navigator.clipboard.writeText(tabela); e.target.textContent = "Tabela copiada"; } catch (err) { e.target.textContent = "Não copiou"; } } }),
+    el("p", { class: "rot", style: "margin-top:10px", text: "Tempos em BJD_TDB, a escala do TESS. Não é HJD: para o VSX ou para juntar com tempos antigos é preciso converter. Manchas deslocam mínimos de verdade; o erro de cada tempo é formal." }));
+}
 /* Diagrama cor-magnitude: densidade REAL de estrelas próximas (Gaia DR3) e a estrela estudada por cima. */
 let fundoCmd = null;
 async function carregarCmd() { if (fundoCmd) return fundoCmd; try { const r = await fetch("/api/cmd"); if (r.ok) fundoCmd = await r.json(); } catch (e) { /* sem fundo: o bloco não aparece */ } return fundoCmd; }
@@ -1264,7 +1284,7 @@ async function abrirEstudo(tic) {
             celula("Amplitude", fmtAmp(t.amplitude)), celula("Setores", (t.setores || []).join(", ") || "—"), celula("Brilho (Tmag)", fmt(a.tmag, 2)), celula("Temperatura", a.teff == null ? "—" : `${fmt(a.teff, 0)} K`)),
            ...(t.desenho && t.desenho.dobrada ? [curvaLinha([...t.desenho.dobrada, ...t.desenho.dobrada], { alt: 120, destaque: 6 }), el("div", { class: "rot", text: "Curva do TESS dobrada no período · dois ciclos · mediana por fase" })] : [])]
         : [el("p", { class: "texto-situ", text: "Sem curva de luz do TESS: " + texto(t.motivo || "motivo não registrado") })])),
-      blocoFourier(t.fourier),
+      blocoFourier(t.fourier), blocoMinimos(t.minimos),
       bloco("Outros instrumentos", ...(d.fontes || []).map(fonte),
         el("p", { class: "rot", style: "margin-top:12px", text: "O teste procura o período do TESS como variação suave. Eclipses estreitos podem escapar dele mesmo com muitas medidas, então “não confirmado” numa eclipsante não derruba o sinal." })),
       bloco("Catálogos de variáveis", ...(c.registros_alvo || []).map(r => el("p", { class: "texto-situ num", text: reg(r) })),
