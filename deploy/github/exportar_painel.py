@@ -92,6 +92,8 @@ def main() -> None:
         (api / "estudo" / f"{e['tic']}.json").write_bytes((pasta_estudos / f"TIC_{e['tic']}.json").read_bytes())
     print(f"{len(lista)} estudo(s) publicados")
 
+    (api / "cmd.json").write_bytes((painel.PAGINA.parent / "dados" / "cmd_fundo.json").read_bytes())
+
     html = painel.PAGINA.read_text(encoding="utf-8")
     if "<head>" not in html:
         raise SystemExit("painel.html sem <head>: não sei onde pôr o desvio da API")

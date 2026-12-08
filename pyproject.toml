@@ -30,7 +30,7 @@ argos = "argos.cli:app"
 include = ["argos*"]
 
 [tool.setuptools.package-data]
-argos = ["painel.html"]
+argos = ["painel.html", "dados/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

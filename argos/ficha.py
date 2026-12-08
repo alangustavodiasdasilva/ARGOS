@@ -51,6 +51,7 @@ PC_EM_CM = 3.0857e18
 RUWE_LIMIAR = 1.4                  # limiar usual; sozinho não basta (CM Dra: 1,42 no DR3, 1,03 no DR4)
 URL_IRSA_DUST = "https://irsa.ipac.caltech.edu/cgi-bin/DUST/nph-dust"
 TAB_2RXS = "J/A+A/588/A103/cat2rxs"
+TAB_APASS, RAIO_APASS_ARCSEC = "II/336/apass9", 5.0
 TAB_ERASS1 = "J/A+A/682/A34/erass1-m"
 RAIO_ROSAT_ARCSEC = 40.0           # incerteza de posição do ROSAT: 10 a 30"
 RAIO_EROSITA_ARCSEC = 10.0
@@ -195,6 +196,51 @@ def luminosidade_x(fluxo_erg_cm2_s: float | None, dist_pc: float | None, lum_bol
     if lum_bol_lsun:
         d["log_LX_Lbol"] = math.log10(lx / (lum_bol_lsun * 3.828e33))
     return d
+
+
+# Relações período-luminosidade usadas SÓ como teste de consistência com a distância do Gaia.
+# (nome, faixa de período em dias, banda, função do período -> magnitude absoluta prevista, referência, ressalva)
+TOLERANCIA_PL_MAG = 0.5     # convenção do ARGOS para dizer "compatível"; não é o espalhamento publicado
+RELACOES_PL = (
+    ("delta Scuti (modo fundamental)", (0.02, 0.30), "V", lambda p: -2.94 * math.log10(p) - 1.34,
+     "Ziaali et al. 2019, MNRAS 486, 4348",
+     "o pico dominante nem sempre é o modo fundamental: há uma segunda crista em metade do período"),
+    ("RR Lyrae", (0.20, 1.00), "V", lambda p: 0.66,
+     "Muraveva et al. 2018, MNRAS 481, 1195 (valor em [Fe/H] = -1,5)",
+     "a magnitude depende da metalicidade, e essa dependência não foi aplicada aqui"),
+    ("Cefeida clássica (modo fundamental)", (1.0, 100.0), "W", lambda p: -2.701 - 3.320 * math.log10(p),
+     "Ripepi et al. 2019, A&A 625, A14 (Wesenheit W = G - 1,90 (BP - RP))",
+     "vale para Cefeidas clássicas da Via Láctea no modo fundamental"),
+)
+
+
+def periodo_luminosidade(periodo_d: float | None, dist_pc: float | None, g: float | None, bp_rp: float | None,
+                         v_mag: float | None, av: float | None) -> list[dict]:
+    """Para cada classe de pulsante cujo intervalo de períodos contém P: que brilho a estrela DEVERIA
+    ter se fosse dessa classe, e que brilho tem à distância do Gaia. Não classifica: só diz o que é
+    incompatível. Uma estrela pode ser compatível com uma relação por acaso."""
+    if not periodo_d or not dist_pc:
+        return []
+    mod = 5.0 * math.log10(dist_pc) - 5.0
+    saida = []
+    for nome, (pmin, pmax), banda, previsto, ref, ressalva in RELACOES_PL:
+        if not pmin <= periodo_d <= pmax:
+            continue
+        item = {"classe": nome, "banda": banda, "previsto_mag": previsto(periodo_d), "referencia": ref, "ressalva": ressalva,
+                "observado_mag": None, "residuo_mag": None, "compativel": None}
+        if banda == "W" and g is not None and bp_rp is not None:
+            item["observado_mag"] = g - 1.90 * bp_rp - mod           # livre de avermelhamento por construção
+        elif banda == "V" and v_mag is not None:
+            item["observado_mag"] = v_mag - mod - (av or 0.0)
+            if av is None:
+                item["ressalva"] += "; sem correção de extinção"
+        else:
+            item["motivo"] = "sem magnitude V desta estrela" if banda == "V" else "sem cor Gaia"
+        if item["observado_mag"] is not None:
+            item["residuo_mag"] = item["observado_mag"] - item["previsto_mag"]
+            item["compativel"] = bool(abs(item["residuo_mag"]) <= TOLERANCIA_PL_MAG)
+        saida.append(item)
+    return saida
 
 
 # ---------------------------------------------------------------------------
@@ -487,6 +533,23 @@ def montar(alvo: dict, cfg: Config, periodo_tess_d: float | None = None, ao_avan
     ficha["brilho"] = {"g_mag": fonte.get("phot_g_mean_mag"), "bp_rp": fonte.get("bp_rp"),
                        **magnitude_absoluta(fonte.get("phot_g_mean_mag"), d_pc, ag),
                        "M_G_gaia_gspphot": _f(xp.get("absmag_g_gspphot"))}
+    if periodo_tess_d:
+        # magnitude V sintética do próprio Gaia (espectro BP/RP integrado na banda de Johnson)
+        sint = _bloco("Gaia DR4 (synthetic_photometry_gspc)",
+                      lambda: _uma("gaiadr4.synthetic_photometry_gspc", sid, colunas="v_jkc_mag"), erros)
+        v_mag, origem_v = _f((sint or {}).get("v_jkc_mag")), "Gaia DR4 (fotometria sintética)"
+        if v_mag is None:
+            # o Gaia não tem V sintética de toda estrela (caso real: AE UMa): usa o APASS DR9
+            ap = _bloco("APASS DR9", lambda: _vizier(TAB_APASS, ra, dec, RAIO_APASS_ARCSEC, cfg), erros)
+            v_mag, origem_v = (_f(ap[0].get("vmag")) if ap else None), "APASS DR9"
+        ficha["brilho"]["v_mag"] = v_mag
+        ficha["brilho"]["origem_v_mag"] = origem_v if v_mag is not None else None
+        ficha["periodo_luminosidade"] = {
+            "periodo_d": periodo_tess_d, "tolerancia_mag": TOLERANCIA_PL_MAG,
+            "testes": periodo_luminosidade(periodo_tess_d, d_pc, fonte.get("phot_g_mean_mag"), fonte.get("bp_rp"), v_mag,
+                                           _f(xp.get("av_gspphot")) if xp else None),
+            "observacao": "Teste de consistência, não classificação: diz com quais classes de pulsante o brilho da "
+                          "estrela é incompatível à distância do Gaia. Se a estrela não for pulsante, nada disto se aplica"}
     ebpminrp = _f(xp.get("ebpminrp_gspphot")) if xp else fonte.get("ebpminrp")
     if fonte.get("bp_rp") is not None and ebpminrp is not None:
         ficha["brilho"]["bp_rp_sem_poeira"] = fonte["bp_rp"] - ebpminrp

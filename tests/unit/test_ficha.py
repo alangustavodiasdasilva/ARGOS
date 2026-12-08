@@ -75,3 +75,34 @@ def test_elementos_do_gaia_so_com_valor_nao_calibrado():
     e = {x["elemento"]: x for x in elementos_gaia(chem)}
     assert set(e) == {"[Ca/Fe]", "[S/Fe]"} and e["[Ca/Fe]"]["firme"] and not e["[S/Fe]"]["firme"]
     assert elementos_gaia(None) == []
+
+
+def test_periodo_luminosidade_so_testa_o_que_se_aplica():
+    from argos.ficha import periodo_luminosidade
+
+    # AE UMa (valores reais de 2026-12-07): P = 0,08602 d, 710,7 pc, V = 11,342 (APASS), A_V ≈ 0,08
+    t = periodo_luminosidade(0.08602, 710.7, 11.236, 0.388, 11.342, 0.08)
+    assert [x["classe"] for x in t] == ["delta Scuti (modo fundamental)"]
+    assert abs(t[0]["previsto_mag"] - 1.792) < 0.005 and t[0]["compativel"] and abs(t[0]["residuo_mag"]) < 0.3
+    # a mesma estrela dez vezes mais perto seria 5 mag mais fraca do que a relação prevê: incompatível
+    assert periodo_luminosidade(0.08602, 71.07, 11.236, 0.388, 11.342, 0.08)[0]["compativel"] is False
+    # P = 0,25 d cai em duas faixas (delta Scuti e RR Lyrae); P = 5 d só na de Cefeidas, pelo Wesenheit
+    assert len(periodo_luminosidade(0.25, 500.0, 11.0, 0.5, 11.2, 0.0)) == 2
+    c = periodo_luminosidade(5.0, 2000.0, 8.0, 1.0, None, None)
+    assert c[0]["banda"] == "W" and abs(c[0]["previsto_mag"] - (-2.701 - 3.320 * 0.69897)) < 1e-3 and c[0]["observado_mag"] is not None
+    sem_v = periodo_luminosidade(0.08, 700.0, 11.0, 0.4, None, None)
+    assert sem_v[0]["compativel"] is None and "sem magnitude V" in sem_v[0]["motivo"]
+    assert periodo_luminosidade(300.0, 100.0, 9.0, 1.0, 9.0, 0.0) == []      # fora de todas as faixas
+    assert periodo_luminosidade(0.1, None, 9.0, 1.0, 9.0, 0.0) == []        # sem distância não há teste
+
+
+def test_fundo_do_diagrama_cor_magnitude_e_real_e_coerente():
+    import json
+    from pathlib import Path
+
+    import argos
+
+    f = json.loads((Path(argos.__file__).parent / "dados" / "cmd_fundo.json").read_text(encoding="utf-8"))
+    assert f["n_estrelas"] > 10000 and "gaiadr3.gaia_source" in f["consulta"]
+    assert len(f["contagem"]) == f["cor"]["n"] and len(f["contagem"][0]) == f["mag"]["n"]
+    assert sum(map(sum, f["contagem"])) <= f["n_estrelas"]
