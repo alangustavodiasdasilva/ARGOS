@@ -765,11 +765,15 @@ function desenharVivo() {
     definir("vivo-alvo", varredura.rodando ? "Iniciando…" : "Parado"); definir("vivo-sub", (f.pendente || 0) ? `${f.pendente} estrela(s) na fila` : "Fila vazia");
     definir("vivo-etapa", ""); definir("vivo-tempo", "");
     definir("vivo-detalhe", varredura.rodando ? "Preparando a varredura…" : "O sistema escolhe sozinho onde olhar, baixa os dados e analisa estrela por estrela.");
+    if (REPO) {   // página publicada: não há "parado" nem "ao vivo", só o retrato da última rodada
+      definir("vivo-alvo", "No GitHub");
+      definir("vivo-detalhe", `A varredura roda sozinha, em rodadas, nos servidores do GitHub. Esta página mostra o banco como ficou em ${new Date(resumo.agora).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.`);
+    }
   }
   desenharBotao();
   const ativo = !!p; $("ponto").className = "ponto" + (ativo ? " ativo" : "");
   const st = resumo.status || {}, total = Object.values(st).reduce((a, b) => a + b, 0);
-  definir("estado", `${ativo ? "Varrendo" : "Parado"} · ${total} ${total === 1 ? "estrela analisada" : "estrelas analisadas"}`); $("pilula-estado").removeAttribute("title");
+  definir("estado", `${REPO ? "Atualizado " + new Date(resumo.agora).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ativo ? "Varrendo" : "Parado"} · ${total} ${total === 1 ? "estrela analisada" : "estrelas analisadas"}`); $("pilula-estado").removeAttribute("title");
 }
 function segundosDoAlvo(p) { return Math.max(0, Math.round((Date.now() - desvioRelogio - new Date(p.iniciado_em).getTime()) / 1000)); }
 let semResposta = false;   // sem resposta do servidor: o cronômetro para, em vez de fingir que a análise continua
@@ -784,8 +788,10 @@ function desenharBotao() {
   definir("b-varrer", varredura.parando ? "Pausando: terminando a estrela atual…" : varredura.rodando ? "Pausar varredura"
     : externa ? "Varredura rodando em outro terminal" : "Iniciar varredura");
   if (varredura.erro) definir("varrer-erro", `A varredura parou com erro: ${varredura.erro}`);
+  if (REPO) { b.className = "acao"; b.disabled = false; definir("b-varrer", "Ver as rodadas no GitHub"); }
 }
 $("b-varrer").onclick = async () => {
+  if (REPO) { window.open(`https://github.com/${REPO}/actions`, "_blank", "noopener"); return; }
   $("varrer-erro").textContent = "";
   try {
     const r = await (await fetch(`/api/varredura/${varredura.rodando ? "pausar" : "iniciar"}`, { method: "POST" })).json();
