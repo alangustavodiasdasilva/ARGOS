@@ -136,6 +136,7 @@ def analise(con: sqlite3.Connection, aid: int) -> dict | None:
     d["frequencias"] = ((final.get("ls") or {}).get("frequencias") or [])[:12]
     d["segunda_fonte"] = res.get("confirmacao")
     d["desenho"] = res.get("desenho")
+    d["fourier"] = res.get("fourier")
     d["indicadores"] = [dict(r) for r in con.execute(
         "SELECT serie, codigo, nivel, descricao FROM indicadores WHERE analise_id=? ORDER BY "
         "CASE nivel WHEN 'alto' THEN 0 WHEN 'medio' THEN 1 WHEN 'baixo' THEN 2 ELSE 3 END, id", (aid,))]

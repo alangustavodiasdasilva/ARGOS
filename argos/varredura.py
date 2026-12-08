@@ -326,6 +326,11 @@ def processar_alvo(banco: Banco, tic: int, cfg: Config) -> str:
     resultados = res.como_dict()
     if desenho is not None:
         resultados["desenho"] = desenho
+        try:    # forma da curva (R21, φ21...): só medida; não entra na decisão de status
+            from argos.fourier import de_resultado
+            resultados["fourier"] = de_resultado(res)
+        except Exception as e:  # noqa: BLE001 — acessório: falha aqui não pode derrubar a análise
+            resultados["fourier"] = {"medido": False, "motivo": f"falha: {type(e).__name__}: {str(e)[:120]}"}
     if surr is not None:
         resultados["surrogates"] = surr
         indicadores.append({"serie": final.rotulo, "codigo": "teste_de_ruido",

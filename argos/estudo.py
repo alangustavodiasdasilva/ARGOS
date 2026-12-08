@@ -230,6 +230,9 @@ def estudar(cfg: Config, tic: int | None = None, ra: float | None = None, dec: f
                                           for i in a.indicadores] + [{"serie": "geral", **i.como_dict()}
                                                                       for i in res.indicadores_gerais],
                           "desenho": desenho}
+        if desenho is not None:
+            from argos.fourier import de_resultado
+            dossie["tess"]["fourier"] = de_resultado(res)
     except SemDados as e:
         dossie["tess"] = {"disponivel": False, "motivo": str(e)}
     except Exception as e:  # noqa: BLE001 — o estudo segue com os outros instrumentos

@@ -997,6 +997,7 @@ async function abrir(id) {
       el("div", { class: "rot num", text: `${fmt(des.t_fim - des.t_inicio, 1)} dias de observação do TESS` }))] : []),
     ...(des && des.espectro ? [bloco("Espectro de frequências", curvaLinha(des.espectro, { alt: 90, fechar: true }),
       el("div", { class: "rot num", text: `De ${fmt(des.f_min, 2)} a ${fmt(des.f_max, 1)} ciclos por dia · picos = periodicidades` }))] : []),
+    ...(d.fourier ? [blocoFourier(d.fourier)] : []),
     ...((d.frequencias || []).length ? [bloco("Frequências extraídas", el("dl", {}, ...d.frequencias.slice(0, 8).map(f => par(`f${f.ordem} · ${fmt(f.frequencia, 4)} c/d`, `${fmtAmp(f.amplitude)} · ${f.harmonico || "independente"}`))))] : []),
     ...(imgs.length ? [bloco("Gráficos completos", el("button", { class: "chave", "aria-expanded": "false", "aria-controls": "graficos", text: "Ver os gráficos completos da análise",
       onclick: e => { area.hidden = !area.hidden; e.target.setAttribute("aria-expanded", !area.hidden); e.target.textContent = area.hidden ? "Ver os gráficos completos da análise" : "Ocultar os gráficos"; } }), area)] : []),
@@ -1119,6 +1120,21 @@ function nuvem(xs, ys, alt = 90) {
   xs.forEach((x, i) => { const y = Math.max(lo, Math.min(hi, ys[i])); s.append(svg("circle", { cx: (4 + (W - 8) * (x - x0) / dx).toFixed(1), cy: (8 + (alt - 16) * (1 - (y - lo) / dy)).toFixed(1), r: 1.4, fill: "#eef1ef", "fill-opacity": .7 })); });
   return s;
 }
+/* Forma da curva: razões de amplitude e diferenças de fase entre harmônicos (só o que foi medido com significância). */
+function blocoFourier(fo) {
+  if (!fo) return null;
+  if (!fo.medido) return bloco("Forma da curva (Fourier)", el("p", { class: "texto-situ", text: "Não medida: " + texto(fo.motivo || "sem detalhes") + "." }));
+  const par2 = (k, v) => el("div", { class: "par" }, el("dt", { class: "num", text: k }), el("dd", { class: "num", text: v }));
+  const pm = (v, s, casas) => v == null ? "não definido" : `${fmt(v, casas)} ± ${fmtSig(s, 2)}`;
+  const h1 = fo.harmonicos[0];
+  return bloco("Forma da curva (Fourier)", el("dl", {},
+      par2("Amplitude do 1º harmônico", `${fmt(h1.amplitude_mag * 1000, 1)} ± ${fmtSig(h1.sigma_amplitude_mag * 1000, 2)} mmag`),
+      par2("R21 = A2 / A1", pm(fo.R21, fo.sigma_R21, 3)), par2("φ21 (rad)", pm(fo.phi21, fo.sigma_phi21, 2)),
+      par2("R31 = A3 / A1", pm(fo.R31, fo.sigma_R31, 3)), par2("φ31 (rad)", pm(fo.phi31, fo.sigma_phi31, 2)),
+      par2("Harmônicos significativos", `${fo.n_harmonicos_significativos} de ${fo.harmonicos.length}`)),
+    fo.observacao ? el("p", { class: "texto-situ", style: "margin-top:10px", text: maiuscula(fo.observacao) + "." }) : null,
+    el("p", { class: "rot", style: "margin-top:10px", text: "Série em cossenos, em magnitudes, na banda do TESS. Tabelas publicadas em V ou I, ou em senos, não valem direto para comparação. A incerteza é a formal do ajuste e é otimista com ruído correlacionado." }));
+}
 async function abrirEstudo(tic) {
   const jaAberto = document.body.classList.contains("rel-aberto"), meu = ++pedido;
   if (!jaAberto) { focoAntes = document.activeElement; rolagemAntes = scrollY; }
@@ -1157,6 +1173,7 @@ async function abrirEstudo(tic) {
             celula("Amplitude", fmtAmp(t.amplitude)), celula("Setores", (t.setores || []).join(", ") || "—"), celula("Brilho (Tmag)", fmt(a.tmag, 2)), celula("Temperatura", a.teff == null ? "—" : `${fmt(a.teff, 0)} K`)),
            ...(t.desenho && t.desenho.dobrada ? [curvaLinha([...t.desenho.dobrada, ...t.desenho.dobrada], { alt: 120, destaque: 6 }), el("div", { class: "rot", text: "Curva do TESS dobrada no período · dois ciclos · mediana por fase" })] : [])]
         : [el("p", { class: "texto-situ", text: "Sem curva de luz do TESS: " + texto(t.motivo || "motivo não registrado") })])),
+      blocoFourier(t.fourier),
       bloco("Outros instrumentos", ...(d.fontes || []).map(fonte),
         el("p", { class: "rot", style: "margin-top:12px", text: "O teste procura o período do TESS como variação suave. Eclipses estreitos podem escapar dele mesmo com muitas medidas, então “não confirmado” numa eclipsante não derruba o sinal." })),
       bloco("Catálogos de variáveis", ...(c.registros_alvo || []).map(r => el("p", { class: "texto-situ num", text: reg(r) })),
