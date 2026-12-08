@@ -1,0 +1,47 @@
+# Ficha física e química das estrelas com sinal (distância, parâmetros, poeira, movimento,
+# binaridade, composição, raios X). Fica na release "fichas", um JSON por estrela; só faz as que
+# faltam. Ao terminar, manda republicar o painel.
+name: Fichas das estrelas
+
+on:
+  schedule:
+    - cron: "47 2,8,14,20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write      # disparar a publicação do painel no fim
+
+concurrency:
+  group: fichas
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      ARGOS_DATA_DIR: ${{ github.workspace }}/argos_data
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Baixar o banco e as fichas já feitas
+        run: |
+          mkdir -p "$ARGOS_DATA_DIR/fichas"
+          gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
+          gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
+          touch antes.txt
+      - name: Montar as fichas que faltam
+        run: python deploy/github/fichas.py "$ARGOS_DATA_DIR/argos.db" "$ARGOS_DATA_DIR/fichas" --minutos 300
+      - name: Guardar as fichas novas e republicar o painel
+        if: always()
+        run: |
+          novos=$(find "$ARGOS_DATA_DIR/fichas" -name 'TIC_*.json' -newer antes.txt)
+          [ -z "$novos" ] && { echo "nenhuma ficha nova"; exit 0; }
+          echo "$novos" | xargs -n 50 gh release upload fichas --clobber
+          gh workflow run painel.yml

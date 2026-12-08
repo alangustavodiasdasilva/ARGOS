@@ -94,6 +94,11 @@ def main() -> None:
         (api / "estudo" / f"{e['tic']}.json").write_bytes((pasta_estudos / f"TIC_{e['tic']}.json").read_bytes())
     print(f"{len(lista)} estudo(s) publicados")
 
+    fichas = sorted((cfg.diretorio_dados / "fichas").glob("TIC_*.json"))
+    for f in fichas:      # ficha física das estrelas com sinal (deploy/github/fichas.py)
+        (api / "ficha").mkdir(parents=True, exist_ok=True)
+        (api / "ficha" / (f.stem.removeprefix("TIC_") + ".json")).write_bytes(f.read_bytes())
+    print(f"{len(fichas)} ficha(s) publicadas")
     hr = cfg.diretorio_dados / "hr.json"
     (api / "hr.json").write_bytes(hr.read_bytes() if hr.exists() else b'{"estrelas": {}}')
     cmd = painel.PAGINA.parent / "dados" / "cmd_fundo.json"

@@ -409,6 +409,11 @@ def criar_servidor(caminho_db: Path, porta: int,
                     if not arq.exists():
                         return self._json({"erro": "fundo do diagrama cor-magnitude não instalado"}, 404)
                     return self._enviar(arq.read_bytes(), "application/json; charset=utf-8")
+                if len(partes) == 3 and partes[:2] == ["api", "ficha"] and partes[2].isdigit():   # deploy/github/fichas.py
+                    arq = caminho_db.parent / "fichas" / f"TIC_{int(partes[2])}.json"
+                    if arq.exists():
+                        return self._enviar(arq.read_bytes(), "application/json; charset=utf-8")
+                    return self._json({"erro": "ficha ainda não montada"}, 404)
                 if partes == ["api", "hr"]:    # posição das estrelas analisadas no diagrama (deploy/github/hr.py)
                     arq = caminho_db.parent / "hr.json"
                     return self._enviar(arq.read_bytes() if arq.exists() else b'{"estrelas": {}}', "application/json; charset=utf-8")

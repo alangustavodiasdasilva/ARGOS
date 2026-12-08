@@ -1189,12 +1189,23 @@ function montarRelatorio(d, id, jaAberto, conhecido) {
       onclick: e => { area.hidden = !area.hidden; e.target.setAttribute("aria-expanded", !area.hidden); e.target.textContent = area.hidden ? "Ver os gráficos completos da análise" : "Ocultar os gráficos"; } }), area)] : []),
     ...(temCurvas ? [] : [el("div", { class: "estado-rel", text: "Esta análise não tem curvas gravadas." })]));
 
-  const paineis = { resumo: pResumo, evidencias: pEvid, curvas: pCurvas }, botoes = {};
-  const escolher = (k, focar) => { for (const j in paineis) { const on = j === k; botoes[j].setAttribute("aria-selected", on); botoes[j].tabIndex = on ? 0 : -1; paineis[j].hidden = !on; } $("rel-corpo").scrollTop = 0; if (focar) botoes[k].focus(); };
+  /* Ficha física e química (catálogos públicos), montada fora do painel para as estrelas com sinal. Carrega ao abrir a aba. */
+  const pEstrela = el("div", { role: "tabpanel", id: "p-estrela", "aria-labelledby": "a-estrela", hidden: "" }, el("div", { class: "estado-rel", text: "Carregando a ficha da estrela…" }));
+  let fichaPedida = false;
+  const carregarFicha = async () => {
+    if (fichaPedida) return; fichaPedida = true;
+    let fi = null, falhou = false;
+    try { const r = await fetch(`/api/ficha/${d.tic}`); if (r.ok) fi = await r.json(); else if (r.status !== 404) falhou = true; await carregarCmd(); } catch (e) { falhou = true; }
+    pEstrela.replaceChildren(...(fi ? blocosFicha(fi) : [el("div", { class: "estado-rel" },
+      el("p", { class: "texto-situ", text: falhou ? "Não foi possível carregar a ficha agora." : d.status === "sem_deteccao"
+        ? "A ficha física só é montada para estrelas com sinal. Para esta, peça um estudo." : "A ficha desta estrela ainda não foi montada; entra numa das próximas rodadas. Um estudo pedido também a traz." }))]));
+  };
+  const paineis = { resumo: pResumo, evidencias: pEvid, curvas: pCurvas, estrela: pEstrela }, botoes = {};
+  const escolher = (k, focar) => { if (k === "estrela") carregarFicha(); for (const j in paineis) { const on = j === k; botoes[j].setAttribute("aria-selected", on); botoes[j].tabIndex = on ? 0 : -1; paineis[j].hidden = !on; } $("rel-corpo").scrollTop = 0; if (focar) botoes[k].focus(); };
   const chaves = Object.keys(paineis);
   const abas = el("div", { class: "abas-rel", role: "tablist", "aria-label": "Seções do relatório",
-    onkeydown: e => { const i = chaves.indexOf(e.target.dataset.k); if (i < 0) return; const j = e.key === "ArrowRight" ? (i + 1) % 3 : e.key === "ArrowLeft" ? (i + 2) % 3 : e.key === "Home" ? 0 : e.key === "End" ? 2 : -1; if (j >= 0) { e.preventDefault(); escolher(chaves[j], true); } } },
-    ...[["resumo", "Resumo"], ["evidencias", "Evidências"], ["curvas", "Curvas"]].map(([k, nome]) => botoes[k] = el("button", { role: "tab", id: "a-" + k, "data-k": k, "aria-controls": "p-" + k, "aria-selected": "false", onclick: () => escolher(k) },
+    onkeydown: e => { const i = chaves.indexOf(e.target.dataset.k); if (i < 0) return; const n = chaves.length, j = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i + n - 1) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1; if (j >= 0) { e.preventDefault(); escolher(chaves[j], true); } } },
+    ...[["resumo", "Resumo"], ["evidencias", "Evidências"], ["curvas", "Curvas"], ["estrela", "Estrela"]].map(([k, nome]) => botoes[k] = el("button", { role: "tab", id: "a-" + k, "data-k": k, "aria-controls": "p-" + k, "aria-selected": "false", onclick: () => escolher(k) },
       nome, k === "evidencias" && altos ? el("span", { class: "selo", title: `${altos} verificação(ões) de nível alto`, text: altos }) : null)));
   const copiar = el("button", { class: "chave", text: "Copiar", title: "Copiar RA e Dec em graus decimais", onclick: async e => {
     try { await navigator.clipboard.writeText(`${d.ra} ${d.dec}`); e.target.textContent = "Copiado"; } catch (err) { e.target.textContent = "Não copiou"; }
@@ -1205,9 +1216,9 @@ function montarRelatorio(d, id, jaAberto, conhecido) {
       estudos.some(e => e.tic === d.tic) ? el("button", { class: "chave", text: "Ver estudo", title: "Estudo com vários instrumentos já feito para esta estrela", onclick: () => abrirEstudo(d.tic) })
         : REPO ? el("button", { class: "chave", text: "Pedir estudo", title: "Estudo desta estrela com TESS, Gaia, NEOWISE e ZTF",
             onclick: e => pedirEstudo(`Estudo: TIC ${d.tic}`, t => { e.target.textContent = "Pedido aberto no GitHub"; e.target.title = t; e.target.disabled = true; }) }) : null), abas]),
-    el("div", { id: "rel-corpo", tabindex: "0" }, pResumo, pEvid, pCurvas,
+    el("div", { id: "rel-corpo", tabindex: "0" }, pResumo, pEvid, pCurvas, pEstrela,
       el("div", { class: "hud rastro", text: `Análise #${d.id} · ${new Date(d.executado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · config ${d.hash_config} · ${d.historico.length} análise(s) deste alvo` })));
-  escolher("resumo");
+  escolher("resumo"); gravarRota(`estrela=${d.tic}`);
   if (!jaAberto) $("rel").focus({ preventScroll: true });
   desenharCeu(); assinaturaCampo = ""; desenharCampo();
   if (d.ra != null) irPara(d.ra, d.dec, 0.06);     // ~3,6′ de céu real: a abertura do TESS e as vizinhas ficam visíveis
@@ -1318,6 +1329,7 @@ async function carregarVizinhas(id) {
 }
 function fechar() {
   if (!document.body.classList.contains("rel-aberto")) return;
+  gravarRota(document.body.classList.contains("hr-aberta") ? "hr" : "");
   document.body.classList.remove("rel-aberto"); selecionada = null; pedido++; limparVizinhas(); marcarSelecao(); modalEstreito(false);
   if (resumo) { desenharCeu(); assinaturaCampo = ""; desenharCampo(); }
   if (matchMedia("(max-width: 1100px)").matches) window.scrollTo(0, rolagemAntes);
@@ -1453,6 +1465,7 @@ let posHr = null;
 async function alternarHr(abrirHr) {
   const aberta = abrirHr ?? !document.body.classList.contains("hr-aberta");
   document.body.classList.toggle("hr-aberta", aberta); $("b-hr").setAttribute("aria-pressed", aberta);
+  if (!document.body.classList.contains("rel-aberto")) gravarRota(aberta ? "hr" : "");
   if (!aberta) return;
   if (aberta) alternarLista(false);
   $("hr-corpo").replaceChildren(el("div", { class: "estado-rel", text: "Carregando o diagrama…" }));
@@ -1610,8 +1623,24 @@ function montarEstudo(d, jaAberto) {
       ...blocosFicha(d.ficha),
       el("div", { class: "hud rastro", text: `Estudo de ${new Date(d.gerado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · ${a.escolha || ""}` })));
   if (!jaAberto) $("rel").focus({ preventScroll: true });
+  gravarRota(`estudo=${a.tic}`);
   if (a.ra != null) irPara(a.ra, a.dec, 0.06);
 }
+
+/* ---------- endereços diretos: #hr · #lista · #estrela=<TIC> · #estudo=<TIC> · #mapa=<nome> ----------
+   Servem para mandar a alguém o link de uma estrela ou de uma tela. O endereço acompanha o que está aberto. */
+let rotaAplicada = false;
+function gravarRota(h) { try { history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); } catch (e) { /* arquivo local */ } }
+function aplicarRota() {
+  const h = decodeURIComponent(location.hash.slice(1)), [chave, valor] = h.split("=");
+  if (chave === "hr") alternarHr(true);
+  else if (chave === "lista") alternarLista(true);
+  else if (chave === "estudo" && /^\d+$/.test(valor || "")) abrirEstudo(Number(valor));
+  else if (chave === "estrela" && /^\d+$/.test(valor || "")) { const a = dados.find(x => String(x.tic) === valor); if (a) abrir(a.id); }
+  else if (chave === "mapa" && valor) { const m = MAPAS.find(x => x.n.toLowerCase().startsWith(valor.toLowerCase()) || x.id === valor);
+    if (m) { const tentar = () => { if (aladin) { fundoManual = true; porFundo(m.id); } else setTimeout(tentar, 400); }; tentar(); } }
+}
+addEventListener("hashchange", aplicarRota);
 
 /* ---------- atualização ---------- */
 /* Um pedido por vez (o anterior empilhava até 4 e uma resposta velha sobrescrevia a nova), com tempo-limite.
@@ -1652,6 +1681,7 @@ async function atualizar() {
     emVoo = false; agendar(); return;
   }
   desenharTudo(); emVoo = false; agendar();
+  if (!rotaAplicada && dados.length) { rotaAplicada = true; aplicarRota(); }
 }
 aplicarVista();
 function carregarFundo() {
