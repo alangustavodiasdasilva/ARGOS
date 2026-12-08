@@ -128,6 +128,18 @@
   #legenda { font-size: 12.5px; font-weight: 400; color: var(--suave); line-height: 1.5; padding: var(--e3) var(--e4); border-radius: var(--r-bloco);
     background: var(--vidro); border: 1px solid var(--fio); backdrop-filter: blur(24px) saturate(130%); -webkit-backdrop-filter: blur(24px) saturate(130%); }
 
+  /* ---------- estudos sob demanda ---------- */
+  #estudos-lista { margin-top: var(--e3); max-height: 132px; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+  .estudo-item { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--fio);
+    background: transparent; color: var(--texto); font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+  .estudo-item:hover { color: #fff; }
+  .estudo-item span:last-child { color: var(--fraco); font-size: 12.5px; white-space: nowrap; }
+  #estudos-dica { margin-top: var(--e3); }
+  #marcacao { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: var(--e3);
+    padding: 8px 8px 8px 18px; border-radius: 22px; font-size: 13px; max-width: calc(100% - 2 * var(--e4)); }
+  #marcacao[hidden] { display: none; }
+  .pontos { margin-top: var(--e2); }
+
   /* ---------- filtro (pílula inferior) ---------- */
   #nav { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: var(--r-pilula);
     max-width: calc(100vw - 2 * var(--e6) - 80px); overflow-x: auto; scrollbar-width: none; z-index: 5; }
@@ -338,6 +350,7 @@
   <svg id="ceu" role="img" aria-label="Mapa do céu em projeção de Mollweide, coordenadas equatoriais"></svg>
   <div id="mira" aria-hidden="true"><i></i><div class="hud" id="mira-txt"></div></div>
   <button class="hud" id="faixa"></button>
+  <div class="vidro" id="marcacao" role="status" hidden></div>
   <div class="vidro" id="aviso-mapa" role="status" hidden><span id="aviso-mapa-txt"></span><button class="chave" id="b-fundo-de-novo">Tentar de novo</button></div>
 
   <div id="marca">
@@ -384,6 +397,11 @@
       </div>
     </div>
     <div class="campo-pe"><span class="rot num" id="campo-coord"></span><button class="chave" id="b-campo" disabled>Ver no mapa</button></div>
+  </section>
+  <section class="vidro cartao" id="cartao-estudos" aria-labelledby="t-estudos">
+    <div class="cab"><h2 class="hud" id="t-estudos">Estudos pedidos</h2><span class="hud" id="estudos-n"></span></div>
+    <div id="estudos-lista"></div>
+    <div class="rot" id="estudos-dica"></div>
   </section>
   <div id="legenda"></div>
 </div>
@@ -990,7 +1008,10 @@ async function abrir(id) {
     setTimeout(() => { e.target.textContent = "Copiar"; }, 1800); } });
   $("rel").replaceChildren(
     cabecalhoRel(d.tic, [el("div", { class: "rel-meta" }, etiqueta(d.status),
-      el("span", { class: "coord num" }, d.ra == null ? "Sem coordenadas" : `RA ${fmt(d.ra, 5)}° · Dec ${fmtSinal(d.dec, 5)}°`, d.ra == null ? null : copiar)), abas]),
+      el("span", { class: "coord num" }, d.ra == null ? "Sem coordenadas" : `RA ${fmt(d.ra, 5)}° · Dec ${fmtSinal(d.dec, 5)}°`, d.ra == null ? null : copiar),
+      estudos.some(e => e.tic === d.tic) ? el("button", { class: "chave", text: "Ver estudo", title: "Estudo com vários instrumentos já feito para esta estrela", onclick: () => abrirEstudo(d.tic) })
+        : REPO ? el("button", { class: "chave", text: "Pedir estudo", title: "Estudo desta estrela com TESS, Gaia, NEOWISE e ZTF",
+            onclick: e => pedirEstudo(`Estudo: TIC ${d.tic}`, t => { e.target.textContent = "Pedido aberto no GitHub"; e.target.title = t; e.target.disabled = true; }) }) : null), abas]),
     el("div", { id: "rel-corpo", tabindex: "-1" }, pResumo, pEvid, pCurvas,
       el("div", { class: "hud rastro", text: `Análise #${d.id} · ${new Date(d.executado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · config ${d.hash_config} · ${d.historico.length} análise(s) deste alvo` })));
   escolher("resumo");
@@ -1046,6 +1067,102 @@ function fechar() {
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
 
+/* ---------- estudo sob demanda: marcar uma estrela e pedir um estudo com vários instrumentos ---------- */
+const REPO = window.ARGOS_REPO || null;        // só existe na página publicada: os pedidos viram tarefas no GitHub
+const SITUACAO_ESTUDO = { ...STATUS, sinal_sem_registro: "Sinal sem registro em catálogo", sem_tess: "Sem dados do TESS" };
+const VEREDICTO = { ...CONF, sem_teste: "sem período para testar" };
+let estudos = [], camMarca = null, descida = null;
+const linkPedido = titulo => `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent("Pedido de estudo feito pelo painel do ARGOS. É só confirmar em “Create”.")}`;
+function pedirEstudo(titulo, aviso) {
+  if (!REPO) { aviso("Pedidos de estudo funcionam na página publicada do ARGOS, não no painel local."); return; }
+  window.open(linkPedido(titulo), "_blank", "noopener");
+  aviso("Abri o GitHub em outra aba: confirme o pedido lá. O estudo leva de 10 a 20 minutos e depois aparece em “Estudos pedidos”.");
+}
+async function carregarEstudos() {
+  try { const r = await fetch("/api/estudos"); estudos = r.ok ? await r.json() : []; } catch (e) { estudos = []; }
+  definir("estudos-n", estudos.length ? String(estudos.length) : "");
+  $("estudos-lista").replaceChildren(...estudos.map(e => el("button", { class: "estudo-item", onclick: () => abrirEstudo(e.tic) },
+    el("span", { class: "num", text: `TIC ${e.tic}` }), el("span", { text: SITUACAO_ESTUDO[e.situacao] || e.situacao }))));
+  definir("estudos-dica", estudos.length ? "Para pedir outro: aproxime o mapa e clique numa estrela, ou abra o relatório de uma já analisada."
+    : "Nenhum estudo ainda. Aproxime o mapa até ver as estrelas e clique numa para marcar, ou abra o relatório de uma já analisada.");
+}
+function desmarcar() { $("marcacao").hidden = true; if (camMarca) camMarca.removeAll(); }
+function marcar(ra, dec) {
+  if (!camMarca) { camMarca = A.graphicOverlay({ color: "#ffd166", lineWidth: 2 }); aladin.addOverlay(camMarca); }
+  camMarca.removeAll(); camMarca.add(A.circle(ra, dec, 12 / 3600));
+  const txt = el("span", { class: "num", text: `Posição marcada · RA ${fmt(ra, 5)}° · Dec ${fmtSinal(dec, 5)}°` });
+  $("marcacao").replaceChildren(txt,
+    el("button", { class: "chave", text: "Pedir estudo", onclick: e => { e.target.remove(); pedirEstudo(`Estudo: RA ${ra.toFixed(5)} Dec ${dec.toFixed(5)}`, t => { txt.textContent = t; }); } }),
+    el("button", { class: "botao-icone", style: "width:32px;height:32px;background:transparent;box-shadow:none", "aria-label": "Desmarcar", onclick: desmarcar }, X_FECHAR()));
+  $("marcacao").hidden = false;
+}
+/* Clique (sem arrastar) no mapa bem aproximado marca a posição. Clique numa estrela já analisada abre o relatório dela, não marca. */
+$("atlas").addEventListener("pointerdown", e => { descida = { x: e.clientX, y: e.clientY, p: pedido }; }, { capture: true, passive: true });
+$("atlas").addEventListener("click", e => {
+  if (!aladin || !descida || Math.hypot(e.clientX - descida.x, e.clientY - descida.y) > 4 || descida.p !== pedido || fovAtual() > 1) return;
+  const r = $("atlas").getBoundingClientRect(), w = aladin.pix2world(e.clientX - r.left, e.clientY - r.top);
+  if (w && Number.isFinite(w[0]) && Number.isFinite(w[1])) marcar(w[0], w[1]);
+});
+/* Pontos reais de uma série (nada é ligado nem interpolado). Eixo vertical entre os percentis 1 e 99. */
+function nuvem(xs, ys, alt = 90) {
+  const W = 360, s = svg("svg", { class: "graf pontos", viewBox: `0 0 ${W} ${alt}`, role: "img" }), ok = ys.filter(Number.isFinite);
+  if (ok.length < 2) return s;
+  const ord = ok.slice().sort((a, b) => a - b), lo = ord[Math.floor(ord.length * .01)], hi = ord[Math.ceil(ord.length * .99) - 1], dy = (hi - lo) || 1;
+  const x0 = Math.min(...xs), dx = (Math.max(...xs) - x0) || 1;
+  for (let i = 0; i <= 4; i++) s.append(svg("path", { d: `M0 ${8 + (alt - 16) * i / 4}H${W}`, stroke: "rgba(255,255,255,.07)" }));
+  xs.forEach((x, i) => { const y = Math.max(lo, Math.min(hi, ys[i])); s.append(svg("circle", { cx: (4 + (W - 8) * (x - x0) / dx).toFixed(1), cy: (8 + (alt - 16) * (1 - (y - lo) / dy)).toFixed(1), r: 1.4, fill: "#eef1ef", "fill-opacity": .7 })); });
+  return s;
+}
+async function abrirEstudo(tic) {
+  const jaAberto = document.body.classList.contains("rel-aberto"), meu = ++pedido;
+  if (!jaAberto) { focoAntes = document.activeElement; rolagemAntes = scrollY; }
+  selecionada = null; marcarSelecao(); limparVizinhas();
+  $("rel").replaceChildren(cabecalhoRel(tic), el("div", { id: "rel-corpo" }, el("div", { class: "estado-rel", text: "Carregando o estudo…" })));
+  document.body.classList.add("rel-aberto"); if (matchMedia("(max-width: 1100px)").matches) window.scrollTo(0, 0);
+  let d;
+  try { const r = await fetch(`/api/estudo/${tic}`); if (!r.ok) throw new Error(`erro ${r.status}`); d = await r.json(); }
+  catch (e) { if (meu !== pedido) return;
+    $("rel").replaceChildren(cabecalhoRel(tic), el("div", { id: "rel-corpo" }, el("div", { class: "estado-rel", role: "alert" }, el("p", { class: "aviso-erro", text: "Não foi possível carregar este estudo." }), el("p", { class: "rot", text: String(e.message || e) })))); return; }
+  if (meu !== pedido) return;
+  const a = d.alvo, t = d.tess || {}, c = d.catalogos || {}, L = d.leitura || {}, P = t.periodo_d;
+  const celula = (k, v) => el("div", {}, el("dt", { text: k }), el("dd", { class: "num", text: v }));
+  const simb = v => v === "confirmado" ? ["✓", "var(--ok)"] : v === "nao_confirmado" ? ["✕", "var(--alerta)"] : ["?", "var(--suave)"];
+  const fonte = f => { const [sb, cr] = simb(f.veredicto), se = f.serie;
+    const medidas = f.n_pontos ? `${f.n_pontos} medidas em ${fmt(f.baseline_d / 365.25, 1)} anos · dispersão ${fmtAmp(f.dispersao)} · ` : "";
+    let graf = null, leg = null;
+    if (se && se.t.length >= 2) {
+      if (P) { const fa = se.t.map(x => ((x / P) % 1 + 1) % 1); graf = nuvem([...fa, ...fa.map(x => x + 1)], [...se.f, ...se.f]); leg = `Dobrada no período do TESS (${fmtSig(P, 6)} d), dois ciclos`; }
+      else { graf = nuvem(se.t, se.f); leg = "Brilho ao longo do tempo"; }
+      leg += se.todos_os_pontos ? " · todas as medidas" : ` · ${se.t.length} das ${f.n_pontos} medidas`;
+    }
+    return el("div", { style: "padding:10px 0;border-top:1px solid var(--fio)" },
+      el("div", { class: "linha", style: "border:0;padding:0" }, el("span", { "aria-hidden": "true", text: sb, style: `color:${cr}` }),
+        el("div", {}, el("div", { text: `${f.fonte} — ${VEREDICTO[f.veredicto] || f.veredicto}` }), el("div", { class: "sub num", text: `${f.tipo ? f.tipo + " · " : ""}${medidas}${texto(f.motivo)}` }))),
+      graf, leg ? el("div", { class: "rot num", text: leg }) : null); };
+  const reg = r => `${CATALOGO[r.catalogo] || r.catalogo}: ${r.nome ?? "?"}${r.tipo ? " · " + r.tipo : ""}${r.periodo_d ? " · P = " + fmtSig(r.periodo_d, 9) + " d" : ""} · a ${fmt(r.sep_arcsec, 1)}″`;
+  const falhas = (c.consultas || []).filter(q => !q.sucesso);
+  $("rel").replaceChildren(
+    cabecalhoRel(a.tic, [el("div", { class: "rel-meta" }, el("span", { class: "etq", text: "Estudo · " + (SITUACAO_ESTUDO[L.situacao] || L.situacao || "—") }),
+      el("span", { class: "coord num", text: `RA ${fmt(a.ra, 5)}° · Dec ${fmtSinal(a.dec, 5)}°` })), el("div", { style: "height:12px" })]),
+    el("div", { id: "rel-corpo", tabindex: "-1" },
+      bloco("Leitura", ...paragrafos(L.texto || "—")),
+      bloco("TESS", ...(t.disponivel
+        ? [el("dl", { class: "grade" }, celula("Período", P == null ? "sem sinal" : `${fmtSig(P, 7)} d`), celula("Força (S/N)", t.snr == null ? "—" : fmt(t.snr, 0)),
+            celula("Amplitude", fmtAmp(t.amplitude)), celula("Setores", (t.setores || []).join(", ") || "—"), celula("Brilho (Tmag)", fmt(a.tmag, 2)), celula("Temperatura", a.teff == null ? "—" : `${fmt(a.teff, 0)} K`)),
+           ...(t.desenho && t.desenho.dobrada ? [curvaLinha([...t.desenho.dobrada, ...t.desenho.dobrada], { alt: 120, destaque: 6 }), el("div", { class: "rot", text: "Curva do TESS dobrada no período · dois ciclos · mediana por fase" })] : [])]
+        : [el("p", { class: "texto-situ", text: "Sem curva de luz do TESS: " + texto(t.motivo || "motivo não registrado") })])),
+      bloco("Outros instrumentos", ...(d.fontes || []).map(fonte),
+        el("p", { class: "rot", style: "margin-top:12px", text: "O teste procura o período do TESS como variação suave. Eclipses estreitos podem escapar dele mesmo com muitas medidas, então “não confirmado” numa eclipsante não derruba o sinal." })),
+      bloco("Catálogos de variáveis", ...(c.registros_alvo || []).map(r => el("p", { class: "texto-situ num", text: reg(r) })),
+        ...((c.registros_alvo || []).length ? [] : [el("p", { class: "texto-situ", text: c.completo ? "Nenhum registro de variabilidade na posição desta estrela." : "Consulta incompleta: não dá para afirmar que a estrela não está catalogada." })]),
+        ...(falhas.length ? [el("p", { class: "aviso-erro", text: `Falharam: ${falhas.map(q => CATALOGO[q.catalogo] || q.catalogo).join(", ")}.` })] : []),
+        ...((c.registros_vizinhos || []).length ? [el("p", { class: "rot", style: "margin-top:8px", text: `Variáveis catalogadas na vizinhança (até 42″): ${c.registros_vizinhos.map(reg).join("  |  ")}` })] : [])),
+      bloco("Vizinhança no Gaia DR4", el("p", { class: "texto-situ", text: texto((d.vizinhanca || {}).resumo || "—") })),
+      el("div", { class: "hud rastro", text: `Estudo de ${new Date(d.gerado_em).toLocaleString("pt-BR")} · ARGOS ${d.versao_argos} · ${a.escolha || ""}` })));
+  if (!jaAberto) $("rel").focus({ preventScroll: true });
+  if (a.ra != null) irPara(a.ra, a.dec, 0.06);
+}
+
 /* ---------- atualização ---------- */
 async function atualizar() {
   try {
@@ -1065,6 +1182,7 @@ async function atualizar() {
 aplicarVista();
 fetch("/api/ceu").then(r => r.json()).then(d => { if (!d || !Array.isArray(d.estrelas)) return; fundo = d; if (camFundo) camFundo.remove(); camFundo = null; desenharCeu(); }).catch(() => {});
 atualizar(); setInterval(atualizar, 3000);
+carregarEstudos(); setInterval(carregarEstudos, 60000);
 </script>
 <script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8" onload="iniciarAtlas()" async></script>
 </body>

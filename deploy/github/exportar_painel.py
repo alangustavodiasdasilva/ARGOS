@@ -8,13 +8,16 @@ Diferenças em relação ao painel local, por ser uma página parada:
 - não há varredura para ligar ou pausar (ela roda nas rodadas do GitHub Actions);
 - não há "ao vivo": a página mostra o estado do banco no fim da última rodada;
 - a vizinhança no Gaia DR4 aparece só quando a varredura a gravou na análise;
-- os gráficos em PNG dos relatórios não são publicados (as curvas desenhadas na tela são).
+- os gráficos em PNG dos relatórios não são publicados (as curvas desenhadas na tela são);
+- pedir um estudo abre uma tarefa (issue) no GitHub, que dispara o estudo por lá.
 
 Uso: python deploy/github/exportar_painel.py <pasta_de_saida>
 """
 from __future__ import annotations
 
 import json
+import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -79,10 +82,24 @@ def main() -> None:
         ceu = {"estrelas": []}
     gravar(api / "ceu.json", ceu)
 
+    # Estudos sob demanda: dossiês já gravados (baixados da release "estudos" antes desta etapa)
+    from argos.estudo import listar_dossies
+    pasta_estudos = cfg.diretorio_dados / "estudos"
+    lista = listar_dossies(pasta_estudos)
+    gravar(api / "estudos.json", lista)
+    for e in lista:
+        (api / "estudo").mkdir(parents=True, exist_ok=True)
+        (api / "estudo" / f"{e['tic']}.json").write_bytes((pasta_estudos / f"TIC_{e['tic']}.json").read_bytes())
+    print(f"{len(lista)} estudo(s) publicados")
+
     html = painel.PAGINA.read_text(encoding="utf-8")
     if "<head>" not in html:
         raise SystemExit("painel.html sem <head>: não sei onde pôr o desvio da API")
-    (saida / "index.html").write_text(html.replace("<head>", "<head>\n" + DESVIO, 1), encoding="utf-8")
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        repo = ""          # fora do GitHub: a página fica sem o botão de pedir estudo
+    desvio = DESVIO.replace("<script>", f"<script>\nwindow.ARGOS_REPO = {json.dumps(repo or None)};", 1)
+    (saida / "index.html").write_text(html.replace("<head>", "<head>\n" + desvio, 1), encoding="utf-8")
     (saida / ".nojekyll").write_text("", encoding="utf-8")
     print(f"Painel exportado em {saida}: {n} análises")
 

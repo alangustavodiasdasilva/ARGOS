@@ -1,0 +1,94 @@
+# Estudo sob demanda de uma estrela (TESS + Gaia DR4 + NEOWISE + ZTF + catálogos).
+#
+# Disparo: issue aberta pelo DONO do repositório com título "Estudo: TIC <n>" ou
+# "Estudo: RA <graus> Dec <graus>" (é o que o botão "Pedir estudo" do painel prepara), ou manual.
+# O dossiê fica guardado na release "estudos"; a issue recebe o resumo e é fechada; o painel é republicado.
+name: Estudo
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      pedido:
+        description: 'Ex.: "Estudo: TIC 199574208" ou "Estudo: RA 248.58471 Dec +57.16232"'
+        required: true
+
+permissions:
+  contents: write     # guardar o dossiê na release "estudos"
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: estudo-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  estudar:
+    # Só pedidos do dono: evita que qualquer pessoa gaste as rodadas abrindo issues.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.author_association == 'OWNER' && startsWith(github.event.issue.title, 'Estudo:'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    env:
+      ARGOS_DATA_DIR: ${{ github.workspace }}/argos_data
+      GH_TOKEN: ${{ github.token }}
+      PEDIDO: ${{ github.event.issue.title || github.event.inputs.pedido }}
+      NUMERO: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar o ARGOS
+        run: pip install -e .
+
+      - name: Fazer o estudo
+        id: estudo
+        run: |
+          set +e
+          python deploy/github/estudo.py resumo.md
+          codigo=$?
+          cat resumo.md
+          cat resumo.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$codigo" -ne 0 ] && [ "$codigo" -ne 3 ]; then exit "$codigo"; fi
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar o dossiê
+        if: steps.estudo.outputs.codigo == '0'
+        run: gh release upload estudos "$ARGOS_DATA_DIR"/estudos/TIC_*.json --clobber
+
+      - name: Responder na issue
+        if: always() && env.NUMERO != ''
+        run: |
+          [ -f resumo.md ] || echo "O estudo falhou antes de terminar. Veja o registro da execução em Actions." > resumo.md
+          gh issue comment "$NUMERO" --body-file resumo.md
+          gh issue close "$NUMERO"
+
+      - name: Baixar o banco e os estudos para republicar o painel
+        if: steps.estudo.outputs.codigo == '0'
+        run: |
+          gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
+          gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" --clobber
+
+      - name: Exportar o painel
+        if: steps.estudo.outputs.codigo == '0'
+        run: python deploy/github/exportar_painel.py site
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.estudo.outputs.codigo == '0'
+        with:
+          path: site
+
+      - name: Publicar o painel
+        id: publicar
+        if: steps.estudo.outputs.codigo == '0'
+        uses: actions/deploy-pages@v4

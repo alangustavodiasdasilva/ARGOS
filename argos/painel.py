@@ -315,6 +315,15 @@ def criar_servidor(caminho_db: Path, porta: int,
                     return self._json(controle.estado() if controle else {"rodando": False, "parando": False, "erro": None})
                 if partes == ["api", "ceu"]:
                     return self._json(fundo_ceu(caminho_db.parent, servidores_vizier))
+                # Estudos sob demanda: dossiês gravados em <dados>/estudos (um arquivo por estrela)
+                if partes == ["api", "estudos"]:
+                    from argos.estudo import listar_dossies
+                    return self._json(listar_dossies(caminho_db.parent / "estudos"))
+                if len(partes) == 3 and partes[:2] == ["api", "estudo"] and partes[2].isdigit():
+                    arq = caminho_db.parent / "estudos" / f"TIC_{int(partes[2])}.json"
+                    if arq.exists():
+                        return self._enviar(arq.read_bytes(), "application/json; charset=utf-8")
+                    return self._json({"erro": "não há estudo desta estrela"}, 404)
                 if not caminho_db.exists():
                     return self._json({"erro": "banco ainda não existe: clique em Iniciar varredura"}, 503)
                 con = _conectar(caminho_db)
