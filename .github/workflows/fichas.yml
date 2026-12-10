@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p "$ARGOS_DATA_DIR/fichas"
           gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
-          gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
+          bash deploy/github/baixar_pacote.sh fichas "$ARGOS_DATA_DIR/fichas"
           touch antes.txt
       - name: Montar as fichas que faltam
         run: python deploy/github/fichas.py "$ARGOS_DATA_DIR/argos.db" "$ARGOS_DATA_DIR/fichas" --minutos 300
@@ -43,5 +43,7 @@ jobs:
         run: |
           novos=$(find "$ARGOS_DATA_DIR/fichas" -name 'TIC_*.json' -newer antes.txt)
           [ -z "$novos" ] && { echo "nenhuma ficha nova"; exit 0; }
-          echo "$novos" | xargs -n 50 gh release upload fichas --clobber
+          # um pacote só: a release aceita no máximo 1000 arquivos, e as fichas soltas passaram disso em 2026-12-10
+          tar -czf fichas.tar.gz -C "$ARGOS_DATA_DIR/fichas" .
+          gh release upload fichas fichas.tar.gz --clobber
           gh workflow run painel.yml

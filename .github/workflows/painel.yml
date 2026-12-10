@@ -40,11 +40,14 @@ jobs:
           gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
           gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"
           gh release download dados --pattern hr.json --dir "$ARGOS_DATA_DIR" || echo "diagrama HR ainda não calculado"
-          mkdir -p "$ARGOS_DATA_DIR/fichas" && gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
-          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" || echo "nenhuma auditoria ainda"
+          bash deploy/github/baixar_pacote.sh fichas "$ARGOS_DATA_DIR/fichas" || echo "fichas não baixadas"
+          bash deploy/github/baixar_pacote.sh auditoria "$ARGOS_DATA_DIR/auditoria" || echo "auditoria não baixada"
       - run: python deploy/github/exportar_painel.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # O deploy às vezes consulta o pacote antes de o GitHub registrá-lo ("No artifacts named github-pages").
+      - name: Esperar o registro do pacote
+        run: sleep 30
       - id: publicar
         uses: actions/deploy-pages@v4

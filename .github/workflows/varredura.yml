@@ -59,7 +59,7 @@ jobs:
       # Candidata marcada sem análise de pixels e já examinada pela auditoria: vale a regra de sempre.
       - name: Rever as candidatas com os pixels da auditoria
         run: |
-          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" || echo "nenhuma auditoria ainda"
+          bash deploy/github/baixar_pacote.sh auditoria "$ARGOS_DATA_DIR/auditoria" || echo "auditoria não baixada"
           python deploy/github/aplicar_auditoria.py "$ARGOS_DATA_DIR/argos.db" "$ARGOS_DATA_DIR/auditoria"
 
       - name: Rodada de varredura
@@ -104,8 +104,8 @@ jobs:
       - name: Baixar os estudos e as fichas já feitos
         run: |
           gh release download estudos --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/estudos" || echo "nenhum estudo guardado"
-          mkdir -p "$ARGOS_DATA_DIR/fichas" && gh release download fichas --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/fichas" || echo "nenhuma ficha ainda"
-          mkdir -p "$ARGOS_DATA_DIR/auditoria" && gh release download auditoria --pattern 'TIC_*.json' --dir "$ARGOS_DATA_DIR/auditoria" --clobber || echo "nenhuma auditoria ainda"
+          bash deploy/github/baixar_pacote.sh fichas "$ARGOS_DATA_DIR/fichas" || echo "fichas não baixadas"
+          bash deploy/github/baixar_pacote.sh auditoria "$ARGOS_DATA_DIR/auditoria" || echo "auditoria não baixada"
 
       - name: Exportar o painel
         run: python deploy/github/exportar_painel.py site
@@ -114,6 +114,9 @@ jobs:
         with:
           path: site
 
+      # O deploy às vezes consulta o pacote antes de o GitHub registrá-lo ("No artifacts named github-pages").
+      - name: Esperar o registro do pacote
+        run: sleep 30
       - name: Publicar o painel
         id: publicar
         uses: actions/deploy-pages@v4

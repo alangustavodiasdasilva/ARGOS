@@ -721,9 +721,17 @@ $("b-mapas").onclick = e => { e.stopPropagation(); if (aladin) alternarMapas(); 
 document.addEventListener("click", e => { if (!$("mapas").hidden && !e.target.closest("#mapas")) alternarMapas(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("mapas").hidden) { e.stopImmediatePropagation(); alternarMapas(false); $("b-mapas").focus(); } }, true);
 /* Troca a imagem de fundo e avisa na tela se o servidor de imagens não responder (o mapa ficaria preto sem explicação). */
-function porFundo(id) {
+const ESPELHOS = {
+  "P/DSS2/color": ["https://irsa.ipac.caltech.edu/data/hips/CDS/DSS2/color", "https://skies.esac.esa.int/DSSColor", "https://alasky.cds.unistra.fr/DSS/DSSColor"],
+  "P/Mellinger/color": ["https://alasky.cds.unistra.fr/MellingerRGB"],
+  "CDS/P/2MASS/color": ["https://irsa.ipac.caltech.edu/data/hips/CDS/2MASS/Color", "https://skies.esac.esa.int/2MASSColor"],
+  "CDS/P/allWISE/color": ["https://skies.esac.esa.int/AllWISEColor", "https://alasky.cds.unistra.fr/AllWISE/RGB-W4-W2-W1"] };
+function porFundo(id, tentativa = 0) {
   fundoAtual = id; marcarFundo(id); $("aviso-mapa").hidden = true;
+  const espelhos = ESPELHOS[id] || [];
   const retorno = ok => { if (fundoAtual !== id) return;
+    // O Aladin escolhe sozinho um servidor do CDS; se ele não responder, tenta os espelhos (IRSA, ESA) pelo endereço direto.
+    if (!ok && tentativa < espelhos.length) { console.warn(`Fundo ${id}: servidor ${tentativa} não respondeu; tentando espelho`); porFundo(id, tentativa + 1); return; }
     if (!ok && id === "P/Mellinger/color" && !fundoManual) {
       // O mosaico da Via Láctea só existe nos servidores do CDS; o DSS2 tem espelhos (IRSA, ESA).
       // Em vez de deixar o mapa preto, usa o DSS2 também na vista ampla e explica o porquê.
@@ -736,9 +744,9 @@ function porFundo(id) {
     $("aviso-mapa").hidden = ok && !(mapa && mapa.parcial);
     // Mapa que não cobre o céu inteiro: sem este aviso, as áreas sem imagem parecem defeito.
     if (ok && mapa && mapa.parcial) $("aviso-mapa-txt").textContent = `${mapa.n}: este mapa cobre ${mapa.parcial}. As áreas lisas ou escuras são regiões sem imagem, não uma falha.`;
-    if (!ok) $("aviso-mapa-txt").textContent = `O servidor de imagens do CDS não respondeu para o fundo “${NOME_FUNDO[id] || id}”; o mapa pode ficar escuro. As marcas continuam nas posições corretas.`; };
+    if (!ok) $("aviso-mapa-txt").textContent = `Nenhum servidor de imagens respondeu para o fundo “${NOME_FUNDO[id] || id}”; o mapa pode ficar escuro. As marcas continuam nas posições corretas.`; };
   let camada = id;
-  try { camada = A.HiPS(id, { successCallback: () => retorno(true), errorCallback: () => retorno(false) }); } catch (e) { camada = id; }
+  try { camada = A.HiPS(tentativa ? espelhos[tentativa - 1] : id, { name: NOME_FUNDO[id] || id, successCallback: () => retorno(true), errorCallback: () => retorno(false) }); } catch (e) { camada = id; }
   aladin.setBaseImageLayer(camada);
 }
 $("b-fundo-de-novo").onclick = () => { if (aladin && fundoAtual) porFundo(fundoAtual); };

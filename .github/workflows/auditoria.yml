@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p "$ARGOS_DATA_DIR" resultados
           gh release download dados --pattern argos.db --dir "$ARGOS_DATA_DIR"
-          gh release download auditoria --pattern 'TIC_*.json' --dir resultados || echo "nada auditado ainda"
+          bash deploy/github/baixar_pacote.sh auditoria resultados
           ls resultados | wc -l > antes.txt
       - name: Auditar a fatia
         run: python research/auditoria_atribuicao.py --db "$ARGOS_DATA_DIR/argos.db" --saida resultados --fatia "$FATIA/4"
@@ -45,7 +45,9 @@ jobs:
         run: |
           novos=$(find resultados -name 'TIC_*.json' -newer antes.txt)
           [ -z "$novos" ] && { echo "nenhum resultado novo"; exit 0; }
-          gh release upload auditoria $novos --clobber
+          # pacote por fatia (a release aceita no máximo 1000 arquivos); cada pacote leva tudo o que a fatia tem em mãos
+          tar -czf "auditoria_fatia_$FATIA.tar.gz" -C resultados --exclude antes.txt .
+          gh release upload auditoria "auditoria_fatia_$FATIA.tar.gz" --clobber
 
   resumir:
     needs: auditar
@@ -60,8 +62,7 @@ jobs:
           python-version: "3.12"
       - name: Montar a tabela e o resumo
         run: |
-          mkdir resultados
-          gh release download auditoria --pattern 'TIC_*.json' --dir resultados
+          bash deploy/github/baixar_pacote.sh auditoria resultados
           python research/auditoria_atribuicao.py --resumir resultados
           cat resultados/auditoria_atribuicao.md >> "$GITHUB_STEP_SUMMARY"
           gh release upload auditoria resultados/auditoria_atribuicao.csv resultados/auditoria_atribuicao.md --clobber
