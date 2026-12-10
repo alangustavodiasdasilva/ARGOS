@@ -4,6 +4,8 @@ Sistema autônomo de busca de estrelas variáveis ainda não catalogadas, a part
 
 > *Detectar é apenas o começo. Demonstrar é o objetivo.*
 
+**🔭 Explore o painel online: <https://alangustavodiasdasilva.github.io/ARGOS/>** — o céu, as estrelas já analisadas e o relatório de cada uma, direto no navegador, sem instalar nada.
+
 **Estado em 7 de dezembro de 2026: protótipo em validação.** O método recupera os períodos publicados de seis estrelas de referência. A varredura do céu mal começou (algumas dezenas de estrelas) e **não há nenhuma descoberta**. Este repositório está sendo aberto para revisão crítica por quem entende de fotometria e variabilidade estelar.
 
 ## O que o sistema faz
